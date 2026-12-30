@@ -41,6 +41,7 @@
     <ul class="bk" id="list"></ul>
     <div class="bar2" id="more"></div>
     <details><summary data-en="Add several words at once">一次加入多個字詞</summary><p class="mute" data-en="One per line. If someone told you the sound, put it after the word, like 粥 zuk1.">一行一個。問過別人的讀音可以寫在後面，例如「粥 zuk1」。</p><textarea id="bulk" rows="5" aria-label="字詞清單" data-en-al="List of words"></textarea><p style="margin-top:8px"><button class="pri" data-act="bulk" data-en="Add to words">加入生詞本</button></p></details>
+    <details id="pk"><summary data-en="Voice packs">語音包</summary><p class="mute" style="margin:8px 0" data-en="A voice pack holds recordings of real people. Import one and the words and sentences in it play at once, even offline. It stays on this device.">語音包裝着真人錄音。匯入之後，裏面的字詞和句子一按就響，沒有網絡也行。只存在這部裝置。</p><ul class="rows pks" id="packs"></ul><div class="bar2"><button class="pri" data-act="pkfile" data-en="Import voice pack">匯入語音包</button></div><input type="file" id="pkin" hidden aria-label="語音包檔案" data-en-al="Voice pack file"></details>
     <details id="vo"><summary data-en="Change the voice">換一個朗讀聲音</summary><p class="mute" style="margin:8px 0" data-en="Computer voices depend on your device. Download an enhanced or premium Cantonese voice in the system settings, and it appears here if the browser can see it. A recording of a real person still sounds best.">機器音的好壞由裝置決定。在手機或電腦的系統設定裏下載「加強版」或「高品質」的粵語聲音後，瀏覽器看得到的話，會出現在這裏。最自然的還是真人錄音。</p><div class="ed" style="padding:0"><label data-en="Cantonese">粵語<select id="vyue" data-v="vyue"></select></label><label data-en="English">英文<select id="ven" data-v="ven"></select></label></div></details>
     <details><summary data-en="Back up or move to another device">備份和換裝置</summary><p style="margin:8px 0" class="mute" data-en="Export a backup on one device and import it on the other. It includes recordings and daily history. Importing merges, so nothing you already have is overwritten.">在一部裝置匯出備份，再到另一部匯入。備份包括真人錄音和日報記錄。匯入會合併，不會蓋掉現有的字和進度。</p><div class="bar2"><button class="pri" data-act="backup" data-en="Export backup">匯出備份</button><button data-act="pickfile" data-en="Import backup">匯入備份</button><button data-act="csv" data-en="Export CSV (Excel, Anki)">匯出 CSV（Excel、Anki）</button></div><input type="file" id="file" accept=".json,application/json" hidden aria-label="備份檔" data-en-al="Backup file"></details>
   </div>
@@ -53,8 +54,10 @@
 <script src="i18n.js"></script>
 <script src="to-jyutping.js" defer></script>
 <script src="voice.js" defer></script>
+<script src="scenes.js" defer></script>
 <script src="app.js" defer></script>
 <script src="mic.js" defer></script>
+<script src="talk.js" defer></script>
 <script src="coach.js" defer></script>
 <script src="report.js" defer></script>
 <script src="install.js" defer></script>

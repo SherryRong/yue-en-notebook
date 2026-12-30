@@ -12,12 +12,12 @@ async function target(raw) {
   if ([...text].some(isHan)) {
     if (/[a-z0-9]/i.test(text)) return { err: tl('暫時不能中英夾雜，請分開練', 'Cantonese and English cannot be mixed yet. Practise them one at a time') }; const r = A.resolve(text); if (!r?.jps) return { err: tl('詞庫沒有這個字', 'Not in the dictionary') };
     const t = r.kind === 'text' ? r.seg.flatMap(s => s.r || []) : [...r.text].map((c, i) => [c, (r.kind === 'char' ? book.get(idOf('yue', r.text))?.jp || r.jps[0] : r.jps[0]).split(' ')[i]]);
-    if (t.some(x => !/^[a-z]+[1-6]$/.test(x[1] || ''))) return { err: tl('有字查不到粵拼，換一個試試', 'One of these characters has no Jyutping. Try another') }; if (t.length > 12) return { err: tl('一次最多 12 個字，請分句練', '12 characters at most. Split the sentence') };
+    if (t.some(x => !/^[a-z]+[1-6]$/.test(x[1] || ''))) return { err: tl('有字查不到粵拼，換一個試試', 'One of these characters has no Jyutping. Try another') }; if (t.length > 16) return { err: tl('一次最多 16 個字，請分句練', '16 characters at most. Split the sentence') };
     return { lang: 'yue', text: r.text, u: t.map(([c, jp]) => ({ c, jp })) };
   }
   await A.loadEn(); const w = text.match(/[a-z]+(?:'[a-z]+)?/gi) || [], u = [];
   for (const [i, x] of w.entries()) { const e = A.en(x); if (!e?.[1]) return { err: tl(`詞庫沒有「${x}」的音標，換一個試試`, `No phonetics for “${x}”. Try another word`) }; const sy = enSy(e[1]); if (w.length > 1 && sy.length === 1 && WEAK.has(x.toLowerCase())) sy[0].s = 0; sy.forEach(s => u.push({ ...s, w: i, word: x })) }
-  if (!u.length) return { err: tl('先輸入要練的字詞', 'Type a word to practise first') }; if (u.length > 14) return { err: tl('句子太長，請分段練', 'Too long. Practise it in parts') };
+  if (!u.length) return { err: tl('先輸入要練的字詞', 'Type a word to practise first') }; if (u.length > 20) return { err: tl('句子太長，請分段練', 'Too long. Practise it in parts') };
   return { lang: 'en', text, u, words: w, ask: /\?\s*$/.test(text) ? (/^(do|does|did|is|are|am|was|were|can|could|will|would|have|has|had|should|may|shall)$/i.test(w[0]) ? 'up' : 'down') : w.length > 2 ? 'down' : '' };
 }
 async function setT(text) { cal = null; R = heard = mine = null; const t = await target(text).catch(() => ({ err: tl('英文詞庫載入失敗，請連網再試', 'The English dictionary did not load. Go online and try again') })); T = t; $('cq').value = text; draw() }
@@ -26,14 +26,17 @@ const line = pts => `<path class="me" fill="none" vector-effect="non-scaling-str
 const col = (std, pts, big, sub, state) => `<div class="col ${state || ''}${big ? A.tc(sub) : ''}">${A.staff(std).replace('</svg>', (pts ? line(pts) : '') + '</svg>')}${big ? `<b>${esc(big)}</b>` : ''}<i>${esc(sub)}</i>${state ? `<small class="tag2 ${state}">${TAG[state]}</small>` : ''}</div>`;
 function draw() {
   const p = $('cp'); if (!p) return; const step = cal && CAL[cal.length]; $('cbtn').dataset.idle = step ? tl(`按住，讀「${step[0]}」`, `Hold and say ${step[0]}`) : tl('按住說話', 'Hold to talk'); if (!$('cbtn').classList.contains('rec')) $('chint').textContent = $('cbtn').dataset.idle;
-  $('cbtn').hidden = !step && !!(T?.err || !T);
+  $('cbtn').hidden = !step && !!(T?.err || !T || self.Talk?.theirs);
   if (step) p.innerHTML = `<p class="tag">${tl(`聲線校準，第 ${cal.length + 1} 個，共 3 個：${step[3]}`, `Voice setup, ${cal.length + 1} of 3: ${step[3]}`)}</p><div class="cols" style="--n:1">${col(A.toneLine(step[1]), null, step[0], step[1])}</div>`;
   else if (!T) p.innerHTML = `<p>${tl('正在準備', 'Getting ready')}</p>`; else if (T.err) p.innerHTML = `<p class="tag">${esc(T.err)}</p>`;
-  else if (T.lang === 'yue') p.innerHTML = `<div class="cols" style="--n:${Math.min(6, T.u.length)};flex-wrap:wrap">${T.u.map((u, i) => col(A.toneLine(u.jp), R?.rows[i]?.line, u.c, u.jp, R?.rows[i]?.state)).join('')}</div>`;
+  else if (T.lang === 'yue') p.innerHTML = `<div class="cols" style="--n:${fold(T.u.length)};flex-wrap:wrap">${T.u.map((u, i) => col(A.toneLine(u.jp), R?.rows[i]?.line, u.c, u.jp, R?.rows[i]?.state)).join('')}</div>`;
   else p.innerHTML = `<p class="eng">${esc(T.text)}</p><div class="cols" style="--n:${Math.min(7, T.u.length)};flex-wrap:wrap;margin-top:6px">${T.u.map((u, i) => { const y = u.s === 1 ? 5 : u.s ? 3 : 1.4, v = R && V.clamp(3 + R.pow[i] * 1.5, .7, 5.3); return col([y, y, 24, 76], R && [[.08, v], [.92, v]], '', u.t, R?.st[i]) }).join('')}</div>`;
-  $('ctools').innerHTML = step ? `<button data-act="cjp" data-jp="${step[1]}">${tl('聽示範', 'Hear it')}</button><button class="link" data-act="ccal0">${tl('不做了', 'Skip')}</button>` : T && !T.err ? `<button data-act="cmodel">${tl('聽示範', 'Hear it')}</button>${mine ? `<button data-act="cmine">${tl('聽自己', 'Hear me')}</button>` : ''}<button data-act="cnext">${tl('下一個', 'Next')}</button><p class="mute">${tl('粗線是標準，細線是你', 'Thick line: the target. Thin line: you')}</p>` : '';
+  $('ctools').innerHTML = step ? `<button data-act="cjp" data-jp="${step[1]}">${tl('聽示範', 'Hear it')}</button><button class="link" data-act="ccal0">${tl('不做了', 'Skip')}</button>` : T && !T.err ? `<button data-act="cmodel">${tl('聽示範', 'Hear it')}</button>${mine ? `<button data-act="cmine">${tl('聽自己', 'Hear me')}</button>` : ''}${self.Talk?.on ? `<button data-act="tnext" class="${R ? 'pri' : ''}">${tl('下一句', 'Next line')}</button><button class="link" data-act="tstop">${tl('停止對戲', 'Stop')}</button>` : `<button data-act="cnext">${tl('下一個', 'Next')}</button>`}<p class="mute">${tl('粗線是標準，細線是你', 'Thick line: the target. Thin line: you')}</p>` : '';
+  if (!step && T && !T.err) p.insertAdjacentHTML('afterbegin', self.Talk?.tag(T.text) || '');
+  if (self.Talk?.theirs) $('chint').textContent = tl('聽對方講', 'Listen to the other side');
   main();
 }
+const fold = n => n <= 6 ? n : Math.ceil(n / Math.ceil(n / 6)); // 長句分行，每行字數平均
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 function main() {
   const el = $('d-coach'); let h = '';
@@ -42,11 +45,12 @@ function main() {
     h += `<section class="sec" aria-live="polite"><h2 class="ver">${esc(R.head || (bad ? tl(`有 ${bad} 個音要改`, `${pl(bad, 'sound')} to fix`) : none ? tl(`有 ${none} 個音聽不清，再讀一次`, `${pl(none, 'sound')} unclear. Say it again`) : near ? tl('聽得懂，有些音可以再準一點', 'People will get it. A bit sharper and it is spot on') : tl('讀得準', 'Purrfect')))}</h2><ul class="rows cr">${R.say.map(s => `<li><div class="rd${s.jp ? A.tc(s.jp) : ''}">${s.c ? `<b>${esc(s.c)}</b>` : ''}${esc(s.r)}</div><p><span class="tag2 ${s.state}">${TAG[s.state]}</span> ${esc(s.t)}</p>${s.jp ? `<button class="play" data-act="cjp" data-jp="${esc(s.jp)}" data-c="${esc(s.c)}" aria-label="${tl('播放', 'Play')} ${esc(s.jp)}">${A.PLAY}</button>` : '<span></span>'}</li>`).join('')}</ul></section>`;
   }
   if (!cal && T && !T.err) h += `<section class="sec"><h2>${tl('聽不聽得懂', 'Would people get it?')}</h2><div id="asr">${asr()}</div></section>`;
+  if (!cal) h += self.Talk?.panel(T?.text) || '';
   if (!cal) h += `<section class="sec"><h2>${tl('聲線校準', 'Voice setup')}</h2><p>${me ? tl(`已校準（${new Date(me.at).toLocaleDateString(LOC)}）。換了人用，或者判斷常常偏高偏低，就重做一次。`, `Done on ${new Date(me.at).toLocaleDateString(LOC)}. Redo it if someone else is using this, or if results keep running high or low.`) : tl('每個人的聲音高低不同。先讀三個字，系統才知道你的「高」和「低」在哪裏，判斷會準很多。', 'Everyone’s voice sits at a different height. Read three characters so it learns your high and your low. Results get much better.')}</p><p style="margin-top:8px"><button class="${me ? '' : 'pri'}" data-act="ccal">${me ? tl('重新校準', 'Redo it') : tl('開始校準，約 20 秒', 'Start, about 20 seconds')}</button></p></section>`;
   const l = pool(); if (l.length && !cal) h += `<section class="sec"><h2>${tl('從生詞本挑', 'Pick from your words')}</h2><div class="chips">${l.slice(0, 16).map(e => `<button data-act="cpick" data-t="${esc(e.text)}">${esc(e.text)}<small>${e.n > 1 ? tl(`查過 ${e.n} 次`, `${e.n} lookups`) : esc(e.jp)}</small></button>`).join('')}</div></section>`;
   h += `<p class="mute">${tl('錄音和聲調分析只在這部裝置上進行，不會上傳。判斷用的是音高和輕重，環境太吵、聲音沙啞時會不準。', 'Recording and tone analysis stay on this device. Nothing is uploaded. It listens to pitch and loudness, so noise or a sore throat will throw it off.')}</p>`; el.innerHTML = h;
 }
-const pool = () => [...book.values()].filter(e => [...e.text].length <= 12).sort((a, b) => b.n - a.n || a.box - b.box || b.seen.at(-1) - a.seen.at(-1));
+const pool = () => [...book.values()].filter(e => [...e.text].length <= 16).sort((a, b) => b.n - a.n || a.box - b.box || b.seen.at(-1) - a.seen.at(-1));
 
 function judge(x, sr) {
   const fr = V.frames(x, sr); if (!V.bounds(fr) || fr.peak < -52) return { quiet: 1 };
@@ -72,7 +76,7 @@ self.Hold.coach = {
   done(x, sr) {
     if (cal) { const fr = V.frames(x, sr), b = V.bounds(fr), c = b && V.contour(fr, b); if (!c) return toast(tl('聽不清，請靠近話筒，讀長一點', 'Unclear. Move closer and hold the sound longer')); const s = CAL[cal.length]; cal.push([c.p, s[2]]);
       if (cal.length === 3) { const m = cal.map(q => V.mean(q[0].slice(1, 4))); if (m[0] - m[1] < 1 || m[1] - m[2] < .8) { cal = []; toast(tl('三個音的高低太接近。先聽示範，再由「詩」重新開始', 'The three came out at nearly the same height. Hear the example, then start again from 詩')) } else { const { ref, k } = V.tune(cal); me = { ref, k, at: Date.now() }; local.set('ybk.voice', me); cal = null; toast(tl('校準好了', 'Voice setup done')) } } return draw() }
-    if (!T || T.err) return; mine = self.Sound.wav(x, sr).buf; const r = judge(x, sr); if (r.quiet) { R = null; toast(tl('聲音太小或太短，請靠近話筒再讀一次', 'Too quiet or too short. Move closer and say it again')) } else R = r; self.rec0?.stop?.(); draw();
+    if (!T || T.err) return; mine = self.Sound.wav(x, sr).buf; const r = judge(x, sr); if (r.quiet) { R = null; toast(tl('聲音太小或太短，請靠近話筒再讀一次', 'Too quiet or too short. Move closer and say it again')) } else { R = r; self.Talk?.judged(r) } self.rec0?.stop?.(); draw();
   },
 };
 
@@ -104,15 +108,16 @@ function compare(t, alts) {
   return `<span class="tag2 bad">${tl('聽成別的', 'Misheard')}</span> ${tl(`「${esc(near.h)}」。${esc(diff.join('；'))}`, `as ${esc(near.h)}. ${esc(diff.join('. '))}`)}${want.length === 1 ? tl('。單字太短，識別常常不準，只作參考', '. Single characters are often misheard, so take this lightly') : ''}`;
 }
 
-const pick = t => { setT(t); scrollTo({ top: 0 }) };
+const pick = t => { self.Talk?.stop(1); setT(t); scrollTo({ top: 0 }) };
+A.coachSet = t => setT(t); A.coachDraw = () => draw();
 Object.assign(A.act, {
   cjp: b => { self.Mic.rest(); A.sayJp(b.dataset.jp, b.dataset.c || undefined) }, cmodel: () => { self.Mic.rest(); A.sayItem({ lang: T.lang, text: T.text, jp: T.u.map(u => u.jp).join(' ') }, T.lang === 'yue' ? .85 : 1) }, cmine: () => self.Sound.playBuf(mine),
   cnext: () => { const l = pool(); if (!l.length) return toast(tl('先去查幾個字，這裏就有得練', 'Look up a few words first, then come back to practise')); const i = l.findIndex(e => e.text === T?.text); pick(l[(i + 1) % l.length].text) }, cpick: b => { if (A.tab !== 'coach') { A.coachWord = b.dataset.t; location.hash = '#coach' } else pick(b.dataset.t) },
   ccal: () => { cal = []; R = null; draw(); scrollTo({ top: 0 }) }, ccal0: () => { cal = null; draw() }, clisten: () => listen(false),
 });
-document.addEventListener('submit', ev => { if (ev.target.id === 'cf') { ev.preventDefault(); setT($('cq').value) } });
+document.addEventListener('submit', ev => { if (ev.target.id === 'cf') { ev.preventDefault(); self.Talk?.stop(1); setT($('cq').value) } });
 document.addEventListener('change', ev => { if (ev.target.id === 'asron') local.set('ybk.asr', ev.target.checked) });
 $('cq').addEventListener('focus', () => $('cq').select());
-A.onroute.push(t => { if (t !== 'coach') { rec?.abort?.(); return } if (!A.ready) return draw(); const w = A.coachWord || T?.text || pool()[0]?.text || '銀行'; A.coachWord = ''; if (w !== T?.text) setT(w); else draw() });
+A.onroute.push(t => { if (t !== 'coach') { rec?.abort?.(); self.Talk?.stop(1); return } if (!A.ready) return draw(); const w = A.coachWord || T?.text || pool()[0]?.text || '銀行'; A.coachWord = ''; if (w !== T?.text) setT(w); else draw() });
 self.Coach = { judge: (x, sr) => judge(x, sr), get R() { return R } };
 }

@@ -11,6 +11,7 @@
 - `i18n.js`：中英文介面　`cat/`：小貓插畫
 - `voice.js`：聲音分析（音高、切音節、聲調和重音判斷）
 - `mic.js`、`rec.js`：話筒、按住說話、真人錄音
+- `scenes.js`：對話場景（自己寫的，不是電影原句）　`talk.js`：對戲、自己的對白、語音包
 - `coach.js`：糾音台　`report.js`：學習日報
 - `install.js`、`sw.js`、`manifest.webmanifest`：安裝和離線快取
 - `*.json`：詞庫，來源和授權見 `NOTICE.txt`

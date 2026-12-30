@@ -51,9 +51,10 @@ function wav(x, sr) {
   for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = Math.floor(i * k); j < (i + 1) * k && j < x.length; j++) { s += x[j]; c++ } d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s / c * g)) * 32767, true) }
   return { buf: d.buffer, ok: !!b, len: n / to };
 }
-const player = new Audio(); let url = '';
-function playBuf(buf, rate = 1) { Mic.rest(); self.speechSynthesis?.cancel(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); player.src = url; player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = rate; player.play().catch(() => toast(tl('播放沒有成功，請再按一次', 'Playback failed. Press again'))) }
-self.Sound = { wav, playBuf };
+const player = new Audio(); let url = ''; player.addEventListener('ended', () => A.ended());
+const playBuf = (buf, rate) => playBlob(new Blob([buf], { type: 'audio/wav' }), rate);
+function playBlob(blob, rate = 1) { Mic.rest(); const s = self.speechSynthesis; if (s?.speaking || s?.pending) s.cancel(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); player.src = url; player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = rate; player.play().catch(() => toast(tl('播放沒有成功，請再按一次', 'Playback failed. Press again'))) }
+self.Sound = { wav, playBuf, playBlob };
 
 /* ───── 真人示範 ───── 每個詞最多 5 段，存在這部裝置 */
 const mem = new Map(); let cur = null;

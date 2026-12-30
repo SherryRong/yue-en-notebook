@@ -106,6 +106,13 @@ main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw)
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:10px 20px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:5;box-shadow:0 6px 24px var(--shade)}
 .toast button{background:none;color:inherit;text-decoration:underline;white-space:nowrap;min-height:28px;padding:0 4px}
 
+/* 對話場景 */
+.busy{animation:busy .9s ease-in-out infinite alternate}@keyframes busy{to{box-shadow:0 0 0 7px color-mix(in srgb,var(--pri) 28%,transparent);transform:scale(.94)}}
+.tag.from{margin-bottom:10px}.tag.turn{font-size:15px;color:var(--ink);margin-bottom:8px}.tag.turn b{color:var(--char)}
+.rows.tk>li{grid-template-columns:44px minmax(0,1fr) auto}.rows.tk>li[aria-current]{background:linear-gradient(90deg,transparent,var(--soft) 12% 88%,transparent)}
+.tk small{display:block;font-size:13px;line-height:1.45;color:var(--mute)}.tk .zh{display:block;font-size:18px;line-height:1.45;color:var(--char);font-weight:700}.tk .jpx{color:var(--jp);font-weight:700}.tk .link{padding:0;min-height:0;text-align:left;font-size:13px;line-height:1.45;color:var(--mute)}
+.rows.pks>li{grid-template-columns:minmax(0,1fr) auto}.rows mark{background:var(--lemon);color:inherit;border-radius:4px;padding:0 1px}#pex{margin-top:26px}
+
 /* 生詞本 */
 .bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar2 input{flex:1 1 200px;width:auto}
 .seg{display:inline-flex;background:var(--soft);border-radius:22px;padding:3px}

@@ -90,7 +90,7 @@ function contour(fr, [s, e]) {
 }
 
 /* 六個聲調的標準走勢：半音，以第 3 聲中段為 0。由 1,200 多個單字錄音量出，再按文獻把第 4、6 聲略為拉低 */
-const TPL = { 1: [4.4, 4.4, 4.3, 4.1, 3.6], 2: [-1.8, -2.1, -.9, 2.5, 4.4], 3: [1, .5, .1, -.2, -.6], 4: [-.4, -1.5, -2.6, -3.5, -4], 5: [-1, -1.6, -1.1, .4, 1.6], 6: [-.1, -.7, -1.1, -1.4, -1.7] };
+const TPL = { 1: [4.5, 4.4, 4.4, 4.2, 3.9], 2: [-2, -2.2, -.8, 2.3, 3.9], 3: [.8, .4, .1, 0, -.4], 4: [-1.1, -2, -2.9, -3.4, -3.7], 5: [-1.2, -1.7, -1.3, .2, 1.4], 6: [-.4, -.9, -1.2, -1.5, -1.7] };
 const WT = [.4, .8, 1, 1.2, 1.1], WTS = [.7, 1, 1, 1, .5], MIX = ['25', '36', '46', '56']; // MIX：本地人也常混的組合
 const isStop = jp => /[ptk][1-6]$/.test(jp), toneOf = jp => +jp.slice(-1);
 const dist = (p, tone, ref, k, stop) => { const w = stop ? WTS : WT; let s = 0, m = 0; for (let i = 0; i < 5; i++) { s += w[i] * (p[i] - ref - (stop ? mean(TPL[tone].slice(1, 4)) : TPL[tone][i]) * k) ** 2; m += w[i] } return Math.sqrt(s / m) };
@@ -113,6 +113,10 @@ function tones(fr, jps, me) {
     const ref = fit.ref - (N > 1 ? fit.d * i / (N - 1) : 0), D = {}; for (const x of stop ? [1, 3, 6, ...(t === 2 || t === 5 || t === 4 ? [t] : [])] : [1, 2, 3, 4, 5, 6]) D[x] = dist(c.p, x, ref, fit.k, stop);
     const near = +Object.keys(D).sort((x, y) => D[x] - D[y])[0], gap = D[t] - D[near], mix = MIX.includes([t, near].sort().join(''));
     let state = near === t || D[t] < 1.1 || (gap < .45 && D[t] < 1.9) ? 'good' : mix && D[t] < 2.8 ? 'near' : 'bad';
+    // 第 2 聲開頭很低，常常沙啞得量不到，只剩後面的高音；前面出現過明顯較低的音，或者只量到後半段，就當作有往上升
+    if (t === 2 && state === 'bad' && c.p[4] - ref > 1.2 * fit.k) { const [s0, e0] = segs[i], lo = []; for (let q = s0; q < s0 + (e0 - s0) * .65; q++) if (fr.f0[q]) lo.push(st(fr.f0[q])); if (rise(c.p) > 1.2 || (lo.length && Math.min(...lo) < c.p[4] - 2.2) || c.full[0][0] - s0 > (e0 - s0) * .4) state = 'near' }
+    // 整句連讀時，字音本來就會走樣（用真人句子量過），只在差得明顯時才說要改；句尾語氣詞的高低隨語氣變，不算錯
+    if (N > 5 && state === 'bad' && (gap < 1.6 || D[t] < 2.6 || (i === N - 1 && /^(aa|laa|lo|wo|ne|zaa|gaa|ze|maa|gwaa|e)\d$/.test(jp)))) state = 'near';
     const alone = !me && N === 1; // 沒有參照時，平調高低無法判斷，只看走向
     const tp = TPL[t].map(v => v * fit.k), up = rise(c.p) - (stop ? 0 : rise(tp)), hi = mean(c.p) - ref - mean(tp);
     let say = ''; if (state !== 'good') {
