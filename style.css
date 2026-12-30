@@ -1,5 +1,5 @@
 /* 奶油：奶白底、可可字、鼠尾草綠按鈕、天藍聲調線；珊瑚色是「你的聲音」，淡黃只用來提示。
-   頁首下緣是兩層山丘，內容區有淡淡的笑口棗水印。改顏色只要改這一段 */
+   頁首下緣是兩層山丘，內容區有淡淡的「笑口棗」名字水印。改顏色只要改這一段 */
 :root{color-scheme:light dark;
 --bg:light-dark(#fffdf8,#1b1611);--plate:light-dark(#fff,#29221b);--soft:light-dark(#f9f1e2,#352c22);--line:light-dark(#efe3cd,#4a3d30);
 --ink:light-dark(#4a3c30,#f5ebdd);--mute:light-dark(#75624f,#c4b39e);--char:light-dark(#5c4430,#f3dab6);--jp:light-dark(#2c727e,#9fd2da);
@@ -78,7 +78,7 @@ svg .me{stroke:var(--you);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:
 
 /* 內容 */
 main{position:relative;padding-block:14px 40px}
-main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw) 0;background:url(wm.svg) 50% 0/300px}
+main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw) 0;background:url(wm.svg) 50% 0/380px}
 @media(prefers-color-scheme:dark){main::before{background-image:url(wm-dark.svg)}}
 .two{display:grid;gap:30px 44px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:820px){.two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
@@ -106,7 +106,7 @@ main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw)
 .wd b{font-size:23px;line-height:1.3;color:var(--char);font-weight:700;overflow-wrap:anywhere}.wd i{font-style:normal;color:var(--jp);font-weight:700;display:block}
 .wd span{font-size:14px;color:var(--mute);line-height:1.5;overflow-wrap:anywhere}
 .st8{text-align:right;font-size:13px;line-height:1.5;color:var(--mute);white-space:nowrap}.st8 b{color:var(--ink)}
-.lv{display:flex;gap:4px;justify-content:flex-end;margin-bottom:3px}.lv u{width:9px;height:9px;border-radius:50%;background:var(--line)}.lv u.on{background:var(--pri)}
+.lv{display:flex;gap:4px;justify-content:flex-end;margin-bottom:3px}.lv u{width:9px;height:9px;border-radius:50%;background:light-dark(#e2d0b1,#5b4b3b)}.lv u.on{background:var(--pri)}
 .ed{display:grid;gap:10px;padding:10px 0 14px 56px}.ed label{font-size:14px;color:var(--mute)}.ed input,.ed select{color:var(--ink)}.ed .bar2{margin:0}
 details{border-top:1.5px solid var(--soft);padding:12px 0}summary{cursor:pointer;min-height:32px;font-weight:700;color:var(--char)}
 

@@ -1,5 +1,5 @@
 /* 頁面檔案整套快取，版本一變就整套換新；詞庫由 app.js 存在 IndexedDB */
-const VER = 'ybk-467ca4e1af', SHELL = ["index.html", "style.css", "wm.svg", "wm-dark.svg", "voice.js", "app.js", "mic.js", "rec.js", "coach.js", "report.js", "install.js", "to-jyutping.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
+const VER = 'ybk-34d4affd43', SHELL = ["index.html", "style.css", "wm.svg", "wm-dark.svg", "voice.js", "app.js", "mic.js", "rec.js", "coach.js", "report.js", "install.js", "to-jyutping.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ybk-') && k !== VER && k !== 'ybk-font').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

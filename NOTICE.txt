@@ -12,6 +12,7 @@ https://creativecommons.org/licenses/by-sa/4.0/
 - OpenCC（建立資料時用來轉換繁體），Apache-2.0
 - 糾音台的標準聲調走勢，參考 handong66/Cantonese-Mandarin-Cross-Ref（MIT）的單字錄音量出，沒有收錄錄音本身
   https://github.com/handong66/Cantonese-Mandarin-Cross-Ref
+- 水印的字形取自 Chiron GoRound TC（昭源環方），SIL Open Font License 1.1，https://github.com/chiron-fonts/chiron-go-round-tc
 - to-jyutping.js 3.1.1，BSD-2-Clause，https://github.com/CanCLID/to-jyutping
 
 ===== to-jyutping =====
