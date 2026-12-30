@@ -1,14 +1,14 @@
 {
- "name": "笑口棗 粵英讀音簿",
- "short_name": "笑口棗",
- "description": "粵語和英文讀音查詢、生詞本和複習",
+ "name": "Pawnounce Note",
+ "short_name": "Pawnounce",
+ "description": "粵語和英文讀音查詢、糾音、生詞本和複習",
  "lang": "zh-Hant-HK",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#fff8ea",
- "theme_color": "#fbedd3",
+ "background_color": "#f8f5f1",
+ "theme_color": "#cfdbe1",
  "icons": [
   {
    "src": "icon-192.png",

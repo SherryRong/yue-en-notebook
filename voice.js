@@ -116,9 +116,9 @@ function tones(fr, jps, me) {
     const alone = !me && N === 1; // 沒有參照時，平調高低無法判斷，只看走向
     const tp = TPL[t].map(v => v * fit.k), up = rise(c.p) - (stop ? 0 : rise(tp)), hi = mean(c.p) - ref - mean(tp);
     let say = ''; if (state !== 'good') {
-      if ((t === 2 || t === 5) && up < -1.3) say = t === 2 ? '尾音要一直往上升，升到很高' : '尾音要稍微往上升'; else if (t === 5 && up > 1.3) say = '升得太高，尾音只要升一點點';
-      else if (t === 4 && up > 1.2) say = '要愈讀愈低，沉下去'; else if ([1, 3, 6].includes(t) && Math.abs(up) > 1.8) say = `要保持平，不要往${up > 0 ? '上揚' : '下掉'}`;
-      else say = hi > 0 ? '整個音再低一點' : '整個音再高一點';
+      if ((t === 2 || t === 5) && up < -1.3) say = t === 2 ? tl('尾音要一直往上升，升到很高', 'keep rising to the very end, all the way up') : tl('尾音要稍微往上升', 'let the end rise a little'); else if (t === 5 && up > 1.3) say = tl('升得太高，尾音只要升一點點', 'that rose too far; the end only lifts a little');
+      else if (t === 4 && up > 1.2) say = tl('要愈讀愈低，沉下去', 'let it sink lower and lower'); else if ([1, 3, 6].includes(t) && Math.abs(up) > 1.8) say = tl(`要保持平，不要往${up > 0 ? '上揚' : '下掉'}`, `keep it level, do not let it ${up > 0 ? 'rise' : 'drop'}`);
+      else say = hi > 0 ? tl('整個音再低一點', 'say the whole thing a bit lower') : tl('整個音再高一點', 'say the whole thing a bit higher');
     }
     // 畫圖用：換算成五度
     const five = v => clamp(3 + (v - ref) / fit.k * .47, .6, 5.4);

@@ -27,16 +27,16 @@ const Hold = self.Hold = {}; let h = null;
 const ring = () => { if (!h?.on) return; h.b.style.setProperty('--lv', Math.min(1, Mic.level * 9).toFixed(2)); if (Date.now() - h.t > h.max) return stop(); requestAnimationFrame(ring) };
 const label = (b, t) => { const l = b.parentElement.querySelector('.hint'); if (l) l.textContent = t };
 async function down(b) {
-  if (h?.latch) return stop(); if (h) return; const me = h = { b, down: true, max: +b.dataset.max || 12e3 }; b.classList.add('wait'); label(b, '準備話筒，稍等'); self.speechSynthesis?.cancel(); Human.hush();
+  if (h?.latch) return stop(); if (h) return; const me = h = { b, down: true, max: +b.dataset.max || 12e3 }; b.classList.add('wait'); label(b, tl('準備話筒，稍等', 'Getting the mic ready')); self.speechSynthesis?.cancel(); Human.hush();
   try { await Mic.open() } catch (e) { if (h === me) { h = null; b.classList.remove('wait'); label(b, why(e)) } return }
-  if (h !== me) return; b.classList.remove('wait'); if (!me.down) { h = null; label(b, '話筒準備好了，按住再講'); return }
-  Mic.begin(); me.on = true; me.t = Date.now(); b.classList.add('rec'); b.setAttribute('aria-pressed', 'true'); label(b, '正在聽，講完放手'); Hold[b.dataset.hold]?.start?.(b); ring();
+  if (h !== me) return; b.classList.remove('wait'); if (!me.down) { h = null; label(b, tl('話筒準備好了，按住再講', 'Mic ready. Hold and speak')); return }
+  Mic.begin(); me.on = true; me.t = Date.now(); b.classList.add('rec'); b.setAttribute('aria-pressed', 'true'); label(b, tl('正在聽，講完放手', 'Listening. Let go when done')); Hold[b.dataset.hold]?.start?.(b); ring();
 }
-function up() { if (!h) return; h.down = false; if (!h.on) return; if (Date.now() - h.t < 350) { h.latch = true; label(h.b, '正在聽，再按一次就停') } else stop() }
-async function stop() { const me = h; if (!me?.on || me.done) return; me.done = true; const [x, sr] = await Mic.end(); if (h === me) h = null; off(me.b); label(me.b, me.b.dataset.idle || '按住再講一次'); if (x.length < sr * .25) return label(me.b, '太短了，按住再講'); Hold[me.b.dataset.hold]?.done(x, sr, me.b) }
-function cancel() { if (h) { off(h.b); label(h.b, h.b.dataset.idle || '按住說話'); h = null; Mic.on = false } }
+function up() { if (!h) return; h.down = false; if (!h.on) return; if (Date.now() - h.t < 350) { h.latch = true; label(h.b, tl('正在聽，再按一次就停', 'Listening. Tap again to stop')) } else stop() }
+async function stop() { const me = h; if (!me?.on || me.done) return; me.done = true; const [x, sr] = await Mic.end(); if (h === me) h = null; off(me.b); label(me.b, me.b.dataset.idle || tl('按住再講一次', 'Hold to try again')); if (x.length < sr * .25) return label(me.b, tl('太短了，按住再講', 'Too short. Hold and speak')); Hold[me.b.dataset.hold]?.done(x, sr, me.b) }
+function cancel() { if (h) { off(h.b); label(h.b, h.b.dataset.idle || tl('按住說話', 'Hold to talk')); h = null; Mic.on = false } }
 const off = b => { b.classList.remove('rec', 'wait'); b.setAttribute('aria-pressed', 'false'); b.style.removeProperty('--lv') };
-const why = e => ({ NotAllowedError: '沒有話筒權限。請在瀏覽器的網站設定允許話筒，再試一次', NotFoundError: '找不到話筒', NotReadableError: '話筒正被其他 app 使用', Unsupported: '這個瀏覽器不能錄音', Silent: '話筒沒有聲音，請再按一次' })[e?.name] || '話筒打不開，請再試一次';
+const why = e => ({ NotAllowedError: tl('沒有話筒權限。請在瀏覽器的網站設定允許話筒，再試一次', 'No mic access. Allow the microphone in your browser’s site settings, then try again'), NotFoundError: tl('找不到話筒', 'No microphone found'), NotReadableError: tl('話筒正被其他 app 使用', 'Another app is using the microphone'), Unsupported: tl('這個瀏覽器不能錄音', 'This browser cannot record'), Silent: tl('話筒沒有聲音，請再按一次', 'The mic is silent. Press again') })[e?.name] || tl('話筒打不開，請再試一次', 'The mic did not open. Try again');
 document.addEventListener('pointerdown', ev => { const b = ev.target.closest('[data-hold]'); if (!b || ev.button) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId) } catch {} down(b) });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, up);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-hold]')) ev.preventDefault() });
@@ -52,7 +52,7 @@ function wav(x, sr) {
   return { buf: d.buffer, ok: !!b, len: n / to };
 }
 const player = new Audio(); let url = '';
-function playBuf(buf, rate = 1) { Mic.rest(); self.speechSynthesis?.cancel(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); player.src = url; player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = rate; player.play().catch(() => toast('播放沒有成功，請再按一次')) }
+function playBuf(buf, rate = 1) { Mic.rest(); self.speechSynthesis?.cancel(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); player.src = url; player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = rate; player.play().catch(() => toast(tl('播放沒有成功，請再按一次', 'Playback failed. Press again'))) }
 self.Sound = { wav, playBuf };
 
 /* ───── 真人示範 ───── 每個詞最多 5 段，存在這部裝置 */
@@ -62,19 +62,19 @@ const Human = self.Human = {
   has: id => !!mem.get(id)?.length, list: id => mem.get(id) || [],
   play(id, rate) { const l = mem.get(id); if (!l?.length) return false; playBuf(l[0].buf, rate && rate < 1 ? .75 : 1); return true },
   hush() { player.pause() },
-  async put(id, l) { if (l.length) mem.set(id, l); else mem.delete(id); const ok = await store('readwrite', s => l.length ? s.put(l, id) : s.delete(id), 'voices'); if (l.length && ok == null) toast('錄音存不下來，可能是空間不足') },
-  panel: () => '<h2>真人示範</h2><div id="human"></div>',
+  async put(id, l) { if (l.length) mem.set(id, l); else mem.delete(id); const ok = await store('readwrite', s => l.length ? s.put(l, id) : s.delete(id), 'voices'); if (l.length && ok == null) toast(tl('錄音存不下來，可能是空間不足', 'The recording could not be saved. The device may be full')) },
+  panel: () => `<h2>${tl('真人示範', 'A real voice')}</h2><div id="human"></div>`,
   fill(r) { cur = r; const el = $('human'); if (!el || !r) return; const l = Human.list(idOf(r.lang, r.text));
-    el.innerHTML = `${l.length ? `<ul class="rows hm">${l.map((x, i) => `<li><button class="play" data-act="hplay" data-i="${i}" aria-label="播放錄音">${A.PLAY}</button><span>${esc(x.who || '沒有寫名字')}<small class="mute"> ${new Date(x.at).toLocaleDateString('zh-HK')}${i === 0 && l.length > 1 ? '，優先播放' : ''}</small></span><span>${i ? `<button class="link" data-act="htop" data-i="${i}">優先</button>` : ''}<button class="link" data-act="hdel" data-i="${i}">刪除</button></span></li>`).join('')}</ul><p class="mute">點喇叭會先播真人。<button class="link" data-act="robot">聽機器音</button></p>` : '<p class="mute">有人教你這個詞的時候，請對方對着話筒講一次。以後點喇叭就會播真人的聲音。</p>'}
-    ${l.length < 5 ? `<div class="mini"><input id="who" aria-label="誰的聲音" placeholder="誰的聲音，例如：阿May" value="${esc(local.get('ybk.who', ''))}"><button class="hold sm" data-hold="human" data-max="15000" data-idle="按住錄音，先問過對方" aria-pressed="false" aria-label="按住錄音">${MICI}</button><p class="hint mute">按住錄音，先問過對方</p></div>` : ''}`; },
+    el.innerHTML = `${l.length ? `<ul class="rows hm">${l.map((x, i) => `<li><button class="play" data-act="hplay" data-i="${i}" aria-label="${tl('播放錄音', 'Play recording')}">${A.PLAY}</button><span>${esc(x.who || tl('沒有寫名字', 'No name'))}<small class="mute"> ${new Date(x.at).toLocaleDateString(LOC)}${i === 0 && l.length > 1 ? tl('，優先播放', ', plays first') : ''}</small></span><span>${i ? `<button class="link" data-act="htop" data-i="${i}">${tl('優先', 'Play first')}</button>` : ''}<button class="link" data-act="hdel" data-i="${i}">${tl('刪除', 'Delete')}</button></span></li>`).join('')}</ul><p class="mute">${tl('點喇叭會先播真人。', 'The speaker button plays this voice first. ')}<button class="link" data-act="robot">${tl('聽機器音', 'Hear the computer voice')}</button></p>` : `<p class="mute">${tl('有人教你這個詞的時候，請對方對着話筒講一次。以後點喇叭就會播真人的聲音。', 'When someone teaches you this word, ask them to say it into the mic. From then on the speaker button plays them, not a computer.')}</p>`}
+    ${l.length < 5 ? `<div class="mini"><input id="who" aria-label="${tl('誰的聲音', 'Whose voice')}" placeholder="${tl('誰的聲音，例如：阿May', 'Whose voice, e.g. May')}" value="${esc(local.get('ybk.who', ''))}"><button class="hold sm" data-hold="human" data-max="15000" data-idle="${tl('按住錄音，先問過對方', 'Hold to record. Ask them first')}" aria-pressed="false" aria-label="${tl('按住錄音', 'Hold to record')}">${MICI}</button><p class="hint mute">${tl('按住錄音，先問過對方', 'Hold to record. Ask them first')}</p></div>` : ''}`; },
 };
 const MICI = self.MICI = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-Hold.human = { async done(x, sr) { const r = cur; if (!r) return; const w = wav(x, sr); if (!w.ok) return toast('沒有聽到聲音，請靠近話筒再錄'); const who = $('who')?.value.trim() || ''; local.set('ybk.who', who); if (!book.has(idOf(r.lang, r.text))) record(r); const id = idOf(r.lang, r.text); await Human.put(id, [{ at: Date.now(), who, buf: w.buf }, ...Human.list(id)].slice(0, 5)); if (A.cur === r) Human.fill(r); playBuf(w.buf); toast(`已錄下「${r.text}」`) } };
+Hold.human = { async done(x, sr) { const r = cur; if (!r) return; const w = wav(x, sr); if (!w.ok) return toast(tl('沒有聽到聲音，請靠近話筒再錄', 'Nothing heard. Move closer and record again')); const who = $('who')?.value.trim() || ''; local.set('ybk.who', who); if (!book.has(idOf(r.lang, r.text))) record(r); const id = idOf(r.lang, r.text); await Human.put(id, [{ at: Date.now(), who, buf: w.buf }, ...Human.list(id)].slice(0, 5)); if (A.cur === r) Human.fill(r); playBuf(w.buf); toast(tl(`已錄下「${r.text}」`, `Recorded ${r.text}`)) } };
 const curId = () => idOf(cur.lang, cur.text);
 Object.assign(A.act, {
   hplay: b => playBuf(Human.list(curId())[b.dataset.i].buf), robot: () => A.sayItem(cur, 1, 1),
   htop: async b => { const l = [...Human.list(curId())], [x] = l.splice(b.dataset.i, 1); await Human.put(curId(), [x, ...l]); Human.fill(cur) },
-  hdel: async b => { const id = curId(), was = Human.list(id), r = cur; await Human.put(id, was.filter((_, i) => i !== +b.dataset.i)); Human.fill(cur); toast('已刪除錄音', async () => { await Human.put(id, was); if (A.cur === r) Human.fill(r) }) },
+  hdel: async b => { const id = curId(), was = Human.list(id), r = cur; await Human.put(id, was.filter((_, i) => i !== +b.dataset.i)); Human.fill(cur); toast(tl('已刪除錄音', 'Recording deleted'), async () => { await Human.put(id, was); if (A.cur === r) Human.fill(r) }) },
 });
 
 /* 備份一起帶走錄音和每日記錄 */

@@ -1,4 +1,4 @@
-笑口棗（粵英讀音簿）：資料來源和授權
+Pawnounce Note（粵英讀音簿）：資料來源和授權
 
 chars.json、words-common.json、words-more.json、s2t.json 和 english.json 是合併、刪節和重新排序後的資料，
 含有以相同方式分享（ShareAlike）授權的內容，因此這幾個檔案以 CC BY-SA 4.0 提供：
