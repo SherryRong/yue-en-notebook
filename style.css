@@ -6,6 +6,13 @@
 --pri:light-dark(#27806d,#2a7a69);--tone:light-dark(#3d9cbd,#6cbfdc);--you:light-dark(#e0703c,#ffa67d);
 --sun:light-dark(#ffe9a3,#ffe08a);--peach:light-dark(#fde6dc,#52332a);--peachink:light-dark(#9a3c1c,#ffc9b3);--lemon:light-dark(#fff3cd,#4a4120);--lemonink:light-dark(#6d5410,#ffe9a8);--mint:light-dark(#dcf2e9,#204a3f);--mintink:light-dark(#1d6655,#b3e6d7);
 --sky1:light-dark(#d6efe6,#17302a);--sky2:light-dark(#ecf8f1,#142722);--hill:light-dark(#c3e5d8,#1d3b33);--pick:light-dark(#fff,#345a4f);--shade:light-dark(rgb(38 92 78/.09),rgb(0 0 0/.28))}
+/* 奶油：奶白底、可可字、鼠尾草綠按鈕 */
+:root[data-tone=cream]{
+--bg:light-dark(#fffdf8,#1b1611);--plate:light-dark(#fff,#29221b);--soft:light-dark(#f9f1e2,#352c22);--line:light-dark(#efe3cd,#4a3d30);
+--ink:light-dark(#4a3c30,#f5ebdd);--mute:light-dark(#75624f,#c4b39e);--char:light-dark(#5c4430,#f3dab6);--jp:light-dark(#2c727e,#9fd2da);
+--pri:light-dark(#567a54,#54764f);--tone:light-dark(#4b97a8,#7fbfcc);--you:light-dark(#dc6a4b,#ffa288);
+--sun:light-dark(#ffdc94,#ffdc94);--peach:light-dark(#fce2d6,#573529);--peachink:light-dark(#97401f,#ffcab5);--lemon:light-dark(#fdeec2,#4d4122);--lemonink:light-dark(#6e5312,#ffe6a3);--mint:light-dark(#e7efdc,#3a4a33);--mintink:light-dark(#45653f,#d2e6c1);
+--sky1:light-dark(#fbedd3,#2e251b);--sky2:light-dark(#fff8ea,#231c15);--hill:light-dark(#f4dfbb,#3d3124);--pick:light-dark(#fff,#5c4b38);--shade:light-dark(rgb(122 88 46/.11),rgb(0 0 0/.3))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Chiron GoRound TC","PingFang HK","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;overflow-x:clip}
@@ -29,6 +36,7 @@ input,textarea,select{width:100%;min-height:46px;border:1.5px solid var(--line);
 .band>.wrap{position:relative;z-index:1}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 h1{display:flex;align-items:center;gap:9px;font-size:20px;line-height:1.2;font-weight:700;color:var(--char);margin-right:auto}h1 svg{width:30px;height:30px;flex:none}
+.mk{fill:var(--pri)}
 nav{display:flex;gap:2px}
 nav a{position:relative;display:flex;align-items:center;gap:6px;min-height:42px;padding:0 13px;border-radius:21px;color:var(--ink);text-decoration:none}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}

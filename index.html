@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="zh-Hant-HK" data-tone="cream">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,15 +10,16 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="讀音簿">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#d6efe6">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17302a">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbedd3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e251b">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
+<script>try{const t=JSON.parse(localStorage.getItem("ybk.tone"));if(t==="mint"){document.documentElement.dataset.tone=t;const[a,b]=document.querySelectorAll("meta[name=theme-color]");a.content="#d6efe6";b.content="#17302a"}}catch{}</script>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#27806d"/><path d="M7 10.500h16M7 15h16M7 19.500h16" stroke="#fff" stroke-opacity=".32" stroke-width="1.200"/><path d="M8.500 19.500 14 10.500M17 17.500l5 2" stroke="#ffe9a3" stroke-width="3" stroke-linecap="round"/></svg>粵英讀音簿</h1>
+  <div class="top"><h1><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" class="mk"/><path d="M7 10.500h16M7 15h16M7 19.500h16" stroke="#fff" stroke-opacity=".32" stroke-width="1.200"/><path d="M8.500 19.500 14 10.500M17 17.500l5 2" stroke="#ffe9a3" stroke-width="3" stroke-linecap="round"/></svg>粵英讀音簿</h1>
     <nav aria-label="主要頁面"><a href="#lookup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>查音</a><a href="#coach"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>糾音</a><a href="#words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.500zM5 20.500A2.500 2.500 0 0 0 7.500 21H19M9.500 7.500h5"/></svg>生詞本</a><a href="#review"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="12.500" height="12.500" rx="2.500"/><path d="M8 4.500h9A3 3 0 0 1 20 7.500v9"/></svg>複習<span id="due" hidden></span></a><a href="#report"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M8.500 3v4M15.500 3v4M8 14.500l2.500 2.500L16 11.500"/></svg>日報</a></nav></div>
   <div id="v-lookup">
     <form class="ask" id="ask" autocomplete="off"><input id="q" aria-label="要查的字詞" placeholder="中文、英文，或粵拼 zuk1" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button>查</button></form>
@@ -41,6 +42,7 @@
     <ul class="bk" id="list"></ul>
     <div class="bar2" id="more"></div>
     <details><summary>一次加入多個字詞</summary><p class="mute">一行一個。問過別人的讀音可以寫在後面，例如「粥 zuk1」。</p><textarea id="bulk" rows="5" aria-label="字詞清單"></textarea><p style="margin-top:8px"><button class="pri" data-act="bulk">加入生詞本</button></p></details>
+    <details><summary>外觀顏色</summary><div class="seg" id="tone" style="margin-top:8px"><button data-act="tone" data-v="cream">奶油</button><button data-act="tone" data-v="mint">薄荷</button></div></details>
     <details id="vo"><summary>換一個朗讀聲音</summary><p class="mute" style="margin:8px 0">機器音的好壞由裝置決定。在手機或電腦的系統設定裏下載「加強版」或「高品質」的粵語聲音後，瀏覽器看得到的話，會出現在這裏。最自然的還是真人錄音。</p><div class="ed" style="padding:0"><label>粵語<select id="vyue" data-v="vyue"></select></label><label>英文<select id="ven" data-v="ven"></select></label></div></details>
     <details><summary>備份和換裝置</summary><p style="margin:8px 0" class="mute">在一部裝置匯出備份，再到另一部匯入。備份包括真人錄音和日報記錄。匯入會合併，不會蓋掉現有的字和進度。</p><div class="bar2"><button class="pri" data-act="backup">匯出備份</button><button data-act="pickfile">匯入備份</button><button data-act="csv">匯出 CSV（Excel、Anki）</button></div><input type="file" id="file" accept=".json,application/json" hidden aria-label="備份檔"></details>
   </div>
