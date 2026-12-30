@@ -1,13 +1,6 @@
-/* 小清新：淺薄荷底、墨綠字、天藍聲調線；杏色是「你的聲音」，檸檬黃只用來提示。
-   頁首下緣是兩層山丘，接到內容區。改顏色只要改這一段 */
+/* 奶油：奶白底、可可字、鼠尾草綠按鈕、天藍聲調線；珊瑚色是「你的聲音」，淡黃只用來提示。
+   頁首下緣是兩層山丘，內容區有淡淡的笑口棗水印。改顏色只要改這一段 */
 :root{color-scheme:light dark;
---bg:light-dark(#fcfefc,#111d1a);--plate:light-dark(#fff,#1a2b27);--soft:light-dark(#eef7f2,#20352f);--line:light-dark(#dcebe4,#2f4740);
---ink:light-dark(#26423b,#e6f2ed);--mute:light-dark(#4b6761,#a5beb6);--char:light-dark(#22594c,#b3e6d7);--jp:light-dark(#1b7490,#93d3ea);
---pri:light-dark(#27806d,#2a7a69);--tone:light-dark(#3d9cbd,#6cbfdc);--you:light-dark(#e0703c,#ffa67d);
---sun:light-dark(#ffe9a3,#ffe08a);--peach:light-dark(#fde6dc,#52332a);--peachink:light-dark(#9a3c1c,#ffc9b3);--lemon:light-dark(#fff3cd,#4a4120);--lemonink:light-dark(#6d5410,#ffe9a8);--mint:light-dark(#dcf2e9,#204a3f);--mintink:light-dark(#1d6655,#b3e6d7);
---sky1:light-dark(#d6efe6,#17302a);--sky2:light-dark(#ecf8f1,#142722);--hill:light-dark(#c3e5d8,#1d3b33);--pick:light-dark(#fff,#345a4f);--shade:light-dark(rgb(38 92 78/.09),rgb(0 0 0/.28))}
-/* 奶油：奶白底、可可字、鼠尾草綠按鈕 */
-:root[data-tone=cream]{
 --bg:light-dark(#fffdf8,#1b1611);--plate:light-dark(#fff,#29221b);--soft:light-dark(#f9f1e2,#352c22);--line:light-dark(#efe3cd,#4a3d30);
 --ink:light-dark(#4a3c30,#f5ebdd);--mute:light-dark(#75624f,#c4b39e);--char:light-dark(#5c4430,#f3dab6);--jp:light-dark(#2c727e,#9fd2da);
 --pri:light-dark(#567a54,#54764f);--tone:light-dark(#4b97a8,#7fbfcc);--you:light-dark(#dc6a4b,#ffa288);
@@ -30,13 +23,14 @@ input,textarea,select{width:100%;min-height:46px;border:1.5px solid var(--line);
 :focus-visible{outline:2.5px solid var(--pri);outline-offset:2px}
 
 /* 頁首 */
-.band{position:relative;background:linear-gradient(var(--sky1),var(--sky2) 85%);padding-block:14px 60px;border-top:env(safe-area-inset-top,0px) solid var(--sky1)}
+.band{position:relative;background:linear-gradient(var(--sky1),var(--sky2) 85%);padding-block:14px 74px;border-top:env(safe-area-inset-top,0px) solid var(--sky1)}
 .band::before,.band::after{content:"";position:absolute;inset:auto 0 0;height:min(104px,56%);background:var(--hill);-webkit-mask:var(--m) bottom/100% 100% no-repeat;mask:var(--m) bottom/100% 100% no-repeat;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 104' preserveAspectRatio='none'%3E%3Cpath d='M0 62C120 34 200 20 300 40S470 78 600 50 800 4 930 26s180 44 270 20V104H0Z'/%3E%3C/svg%3E")}
 .band::after{height:min(42px,30%);margin-bottom:-1px;background:var(--bg);--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 42' preserveAspectRatio='none'%3E%3Cpath d='M0 20C160 44 300 40 460 22S780-4 940 10s180 24 260 8V42H0Z'/%3E%3C/svg%3E")}
 .band>.wrap{position:relative;z-index:1}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
-h1{display:flex;align-items:center;gap:9px;font-size:20px;line-height:1.2;font-weight:700;color:var(--char);margin-right:auto}h1 svg{width:30px;height:30px;flex:none}
-.mk{fill:var(--pri)}
+h1{display:flex;align-items:center;gap:9px;font-size:20px;line-height:1.2;font-weight:700;color:var(--char);margin-right:auto}h1 svg{width:36px;height:36px;flex:none;margin:-3px -2px -3px -3px}
+h1 small{font-size:14px;font-weight:400;color:var(--mute)}
+.peek{position:absolute;right:max(26px,calc(50% - 462px));bottom:9px;width:68px;height:68px;transform:rotate(8deg)}.zou{display:block;width:96px;height:96px;margin:0 auto 6px}
 nav{display:flex;gap:2px}
 nav a{position:relative;display:flex;align-items:center;gap:6px;min-height:42px;padding:0 13px;border-radius:21px;color:var(--ink);text-decoration:none}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -83,7 +77,9 @@ svg .me{stroke:var(--you);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:
 .ver{font-size:22px;font-weight:700;color:var(--ink)}.big{font-size:17px;margin-bottom:8px}.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;min-height:0;accent-color:var(--pri)}
 
 /* 內容 */
-main{padding-block:14px 40px}
+main{position:relative;padding-block:14px 40px}
+main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw) 0;background:url(wm.svg) 50% 0/300px}
+@media(prefers-color-scheme:dark){main::before{background-image:url(wm-dark.svg)}}
 .two{display:grid;gap:30px 44px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:820px){.two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 .rows{list-style:none}
@@ -129,7 +125,7 @@ nav{position:fixed;inset:auto 0 0;z-index:4;gap:0;background:var(--plate);box-sh
 nav a{flex:1;flex-direction:column;justify-content:center;gap:1px;min-height:56px;padding:0;font-size:13px;line-height:1.3;color:var(--mute)}nav svg{width:23px;height:23px}
 nav a:hover{background:none}nav a[aria-current]{background:none;box-shadow:none;color:var(--mintink)}nav a[aria-current] svg{fill:var(--mint)}
 nav span{position:absolute;top:3px;left:calc(50% + 7px);line-height:17px;font-size:13px;padding:0 5px}
-body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}.band{padding-block:10px 50px}h1{font-size:17px;gap:7px}h1 svg{width:26px;height:26px}form.ask{margin-top:9px}.plate{padding:16px 14px 12px;border-radius:24px}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}.band{padding-block:10px 64px}h1{font-size:17px;gap:7px}h1 svg{width:32px;height:32px}h1 small{font-size:13px}.peek{width:60px;height:60px;bottom:8px;right:22px}form.ask{margin-top:9px}.plate{padding:16px 14px 12px;border-radius:24px}
 .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.ln>button.wd{grid-template-columns:minmax(0,1fr)}.ed{padding-left:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

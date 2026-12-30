@@ -229,7 +229,7 @@ const dueList = lang => [...book.values()].filter(e => e.due <= Date.now() && (!
 
 /* ───────── 查音 ───────── */
 let cur = null, tab = 'lookup', idle = 0, skip = new Set(), trail = [], sample = null, dl = null;
-const DEMO = { kind: 'word', lang: 'yue', text: '讀音', jps: ['duk6 jam1'], def: 'pronunciation', demo: 1, known: 1 };
+const DEMO = { kind: 'word', lang: 'yue', text: '笑口棗', jps: ['siu3 hau2 zou2'], def: 'smiling sesame cookie, a Hong Kong snack that cracks open when fried', demo: 1, known: 1 };
 function look(raw, { log, from } = {}) {
   if (from && cur && !cur.demo && cur.text !== raw) trail.push(cur.text);
   clearTimeout(idle); cur = ready ? resolve(raw) || DEMO : null; if (!cur) return;
@@ -352,11 +352,11 @@ async function saveFile(name, text, type) {
 const today = () => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` };
 async function backup() {
   if (!book.size) return toast('生詞本還是空的');
-  try { const extra = await App.pack(); toast(await saveFile(`粵英讀音簿備份-${today()}.json`, JSON.stringify({ app: 'ybk', ver: 1, at: Date.now(), items: [...book.values()], ...extra }), 'application/json') ? '備份已匯出' : '這裏不能匯出檔案') } catch (e) { if (e?.code !== 'declined') toast('匯出沒有成功') }
+  try { const extra = await App.pack(); toast(await saveFile(`笑口棗備份-${today()}.json`, JSON.stringify({ app: 'ybk', ver: 1, at: Date.now(), items: [...book.values()], ...extra }), 'application/json') ? '備份已匯出' : '這裏不能匯出檔案') } catch (e) { if (e?.code !== 'declined') toast('匯出沒有成功') }
 }
 /* 匯入會合併：同一個詞保留較新的複習進度，查詢記錄合在一起，不會蓋掉現有的字 */
 async function restore(file) {
-  let d; try { d = JSON.parse(await file.text()) } catch {} if (d?.app !== 'ybk' || !Array.isArray(d.items)) return toast('這不是讀音簿的備份檔');
+  let d; try { d = JSON.parse(await file.text()) } catch {} if (d?.app !== 'ybk' || !Array.isArray(d.items)) return toast('這不是笑口棗的備份檔');
   const str = (v, n) => String(v ?? '').slice(0, n), num = (v, x) => Number.isFinite(v) ? v : x, now = Date.now(); let add = 0, mix = 0;
   for (const x of d.items) {
     if (!x || typeof x.text !== 'string' || !x.text || !['yue', 'en'].includes(x.lang)) continue;
@@ -396,7 +396,7 @@ function drawReview() {
   const v = $('v-review'), bar = `<div class="bar2"><div class="seg"><button data-act="mode" data-v="read" aria-pressed="${mode === 'read'}">看字讀音</button><button data-act="mode" data-v="listen" aria-pressed="${mode === 'listen'}">聽音認字</button></div><div class="seg"><button data-act="rl" data-v="" aria-pressed="${!rl}">全部</button><button data-act="rl" data-v="yue" aria-pressed="${rl === 'yue'}">粵語</button><button data-act="rl" data-v="en" aria-pressed="${rl === 'en'}">英文</button></div></div>`;
   if (!at) {
     const all = [...book.values()].filter(e => !rl || e.lang === rl), d = dueList(rl), nx = all.filter(e => e.due > Date.now()).sort((a, b) => a.due - b.due)[0];
-    v.innerHTML = bar + `<div class="plate q" style="text-align:center"><p class="eng" style="font-size:40px">${!all.length ? '先查幾個字' : d.length ? `${d.length} 個要複習` : done ? '複習完了' : '現在沒有要複習的'}</p><p style="margin:10px 0 16px">${!all.length ? '查過的字 10 分鐘後就會出現在這裏。' : d.length ? '先自己讀出來，再看答案。' : `下一個是「${esc(nx.text)}」，${dueText(nx)}。`}</p>${!all.length ? '' : d.length ? '<button class="pri" data-act="go">開始複習</button>' : '<button data-act="early">提前練 10 個</button>'}</div>`;
+    v.innerHTML = bar + `<div class="plate q" style="text-align:center"><svg class="zou" aria-hidden="true"><use href="#zou"/></svg><p class="eng" style="font-size:40px">${!all.length ? '先查幾個字' : d.length ? `${d.length} 個要複習` : done ? '複習完了' : '現在沒有要複習的'}</p><p style="margin:10px 0 16px">${!all.length ? '查過的字 10 分鐘後就會出現在這裏。' : d.length ? '先自己讀出來，再看答案。' : `下一個是「${esc(nx.text)}」，${dueText(nx)}。`}</p>${!all.length ? '' : d.length ? '<button class="pri" data-act="go">開始複習</button>' : '<button data-act="early">提前練 10 個</button>'}</div>`;
     $('d-review').innerHTML = all.length ? `<div class="q"><h2>複習怎樣安排</h2><p>每次記得，下次就隔久一點：2、4、8、16、35、90 日。忘了，或者又去查同一個字，就從頭開始。</p></div>` : ''; return;
   }
   const e = at, yue = e.lang === 'yue', han = yue && [...e.text].every(isHan) && [...e.text].length <= 8, hear = mode === 'listen';

@@ -29,7 +29,7 @@ function draw() {
   if (r.any) h += `<p><button data-act="rshare">${matchMedia('(pointer:coarse)').matches && navigator.share ? '分享日報' : '複製日報文字'}</button></p>`;
   $('d-report').innerHTML = h;
 }
-function text() { const r = data(dayOf(at)), l = [`粵英讀音簿日報　${new Date(r.t).toLocaleDateString('zh-HK')}`, head(r, name(at))]; if (r.look.length) l.push('', '查過：', ...r.look.map(x => `・${x.e.text}　${x.e.jp}${x.e.def ? `　${x.e.def.slice(0, 40)}` : ''}`)); if (r.miss.length) l.push('', '複習忘了：' + r.miss.map(x => x.e.text).join('、')); for (const x of r.tone) l.push('', `要留意第 ${x.t} 聲（${TN[x.t]}）：${x.n} 次有 ${x.b} 次要改`); if (at === 0) l.push('', `到明日為止要複習：${plan().length} 個`); return l.join('\n') }
+function text() { const r = data(dayOf(at)), l = [`笑口棗日報　${new Date(r.t).toLocaleDateString('zh-HK')}`, head(r, name(at))]; if (r.look.length) l.push('', '查過：', ...r.look.map(x => `・${x.e.text}　${x.e.jp}${x.e.def ? `　${x.e.def.slice(0, 40)}` : ''}`)); if (r.miss.length) l.push('', '複習忘了：' + r.miss.map(x => x.e.text).join('、')); for (const x of r.tone) l.push('', `要留意第 ${x.t} 聲（${TN[x.t]}）：${x.n} 次有 ${x.b} 次要改`); if (at === 0) l.push('', `到明日為止要複習：${plan().length} 個`); return l.join('\n') }
 /* 每天第一次打開，提示昨日的日報 */
 function news() { const el = $('news'), k = dayKey(Date.now()); if (!el) return; const r = data(dayOf(1)); el.hidden = A.tab !== 'lookup' || local.get('ybk.news', '') === k || !r.any; if (!el.hidden) el.innerHTML = `<p><b>昨日日報</b>　${esc(head(r, ''))}${r.tone[0] ? `，第 ${r.tone[0].t} 聲要多練` : ''}</p><button data-act="rnews">看日報</button><button class="link" data-act="rnews0">知道了</button>` }
 const seen = () => { local.set('ybk.news', dayKey(Date.now())); news() };
