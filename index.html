@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap" media="print" onload="this.media='all'">
 <style>
 /* 小巴水牌：紅底、白牌、紅字、藍拼音，黃色只用來提示待複習 */
-:root{color-scheme:light dark;--red:light-dark(#c4161c,#7a0f14);--bg:light-dark(#fff,#141011);--ink:light-dark(#1b1718,#f4eceb);--mute:light-dark(#6a6062,#b9abaa);--plate:light-dark(#fff,#211819);--char:light-dark(#c4161c,#ff8076);--jp:light-dark(#12429b,#a3c0ff);--soft:light-dark(#f7f1f0,#231a1b);--line:light-dark(#e5dad9,#403233);--sun:#ffd21f}
+:root{color-scheme:light dark;--red:light-dark(#c4161c,#7a0f14);--bg:light-dark(#fff,#141011);--ink:light-dark(#1b1718,#f4eceb);--mute:light-dark(#6a6062,#b9abaa);--plate:light-dark(#fff,#211819);--char:light-dark(#c4161c,#ff8076);--jp:light-dark(#12429b,#a3c0ff);--soft:light-dark(#f7f1f0,#231a1b);--line:light-dark(#e5dad9,#403233);--sun:#ffd21f;--you:light-dark(#c96a00,#ffb347)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Chiron GoRound TC","PingFang HK","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;overflow-x:clip}
@@ -39,7 +39,7 @@ a{color:var(--jp)}.mute{color:var(--mute);font-size:14px}[hidden]{display:none!i
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 h1{font-size:22px;line-height:1.2;font-weight:900;margin-right:auto}
 nav{display:flex;gap:4px}
-nav a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;color:#fff;text-decoration:none}
+nav a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 11px;border-radius:10px;color:#fff;text-decoration:none}
 nav a[aria-current]{background:#fff;color:#a80f15;font-weight:700}
 nav span{background:var(--sun);color:#1b1718;border-radius:9px;padding:0 7px;font-size:13px;font-weight:700;line-height:19px}
 form.ask{display:flex;gap:8px;margin-top:14px}
@@ -65,22 +65,40 @@ svg .st{stroke:var(--line);stroke-width:1.5}svg .tn{stroke:var(--jp);stroke-widt
 .tools p{margin-left:auto;font-size:14px}
 .voice{background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:10px;font-size:14px}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0}.bar span{display:block;height:100%;width:0;background:var(--jp)}
+.hold{width:92px;height:92px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--lv:0;transition:box-shadow .08s}
+.hold svg{width:40px;height:40px;fill:currentColor;pointer-events:none}.hold.sm{width:60px;height:60px}.hold.sm svg{width:26px;height:26px}
+.hold.rec{background:var(--sun);color:#1b1718;box-shadow:0 0 0 calc(4px + 22px*var(--lv)) color-mix(in srgb,var(--sun) 38%,transparent)}.hold.wait{opacity:.6}
+.mini{display:grid;justify-items:center;gap:8px;margin:14px 0 4px}.mini input{max-width:320px}.hint{font-size:14px;color:var(--mute);text-align:center;min-height:1.6em}
+svg .me{stroke:var(--you);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.tag2{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;line-height:22px;background:var(--soft);color:var(--ink)}.col small.tag2{margin:4px auto;width:fit-content;line-height:20px}
+.tag2.bad{background:var(--char);color:var(--plate)}.tag2.near{background:var(--sun);color:#1b1718}.tag2.good{background:none;box-shadow:inset 0 0 0 1.5px var(--jp);color:var(--jp)}
+.ver{font-size:24px;font-weight:900}.big{font-size:18px;margin-bottom:8px}.ck{display:flex;gap:8px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.week{display:grid;grid-template-columns:32px repeat(7,minmax(0,1fr)) 32px;gap:4px;margin-top:12px;direction:rtl}.week>*{direction:ltr}.week button{border:0;background:none;color:#fff;padding:4px 0;font-size:13px;line-height:1.3}.week b{display:block;font-size:18px}.week .has b{text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:3px;text-underline-offset:4px}.week button[aria-pressed=true]{background:#fff;color:#a80f15}
+.nums{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:8px}.nums p{font-size:14px}.nums b{display:block;font-size:34px;line-height:1.1;font-weight:900;color:var(--char)}
+#news{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:20px}#news p{flex:1 1 220px}
+main>div>.sec:first-child{margin-top:0}#human{margin-bottom:26px}
+.rows.hm>li{grid-template-columns:44px minmax(0,1fr) auto}.rows.cr>li{grid-template-columns:96px minmax(0,1fr) 44px}
 /* 手機：選單放在螢幕底，拇指容易按 */
 @media(max-width:600px){
 nav{position:fixed;inset:auto 0 0;z-index:4;gap:0;background:var(--bg);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav a{flex:1;justify-content:center;min-height:56px;border-radius:0;color:var(--ink)}
+nav a{flex:1;justify-content:center;min-height:56px;border-radius:0;color:var(--ink);padding:0 4px;font-size:15px;gap:4px}
 nav a[aria-current]{background:none;color:var(--char);box-shadow:inset 0 3px 0 var(--char)}
 body{padding-bottom:64px}.band{padding-block:10px 20px}h1{font-size:18px}form.ask{margin-top:8px}.plate{padding:14px 14px 10px}
 }
 </style>
 <header class="band"><div class="wrap">
   <div class="top"><h1>粵英讀音簿</h1>
-    <nav aria-label="主要頁面"><a href="#lookup">查音</a><a href="#words">生詞本</a><a href="#review">複習<span id="due" hidden></span></a></nav></div>
+    <nav aria-label="主要頁面"><a href="#lookup">查音</a><a href="#coach">糾音</a><a href="#words">生詞本</a><a href="#review">複習<span id="due" hidden></span></a><a href="#report">日報</a></nav></div>
   <div id="v-lookup">
     <form class="ask" id="ask" autocomplete="off"><input id="q" aria-label="要查的字詞" placeholder="中文、英文，或粵拼 zuk1" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button>查</button></form>
     <div class="plate" id="plate"><p id="loading">正在載入詞庫</p><div class="bar"><span id="bar"></span></div></div>
   </div>
+  <div id="v-coach" hidden>
+    <form class="ask" id="cf" autocomplete="off"><input id="cq" aria-label="要練的字詞或短句" placeholder="要練的字詞或短句" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>練</button></form>
+    <div class="plate"><div id="cp"></div><div class="mini"><button class="hold" id="cbtn" data-hold="coach" data-idle="按住說話" aria-pressed="false" aria-label="按住說話"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><p class="hint" id="chint" role="status">按住說話</p></div><div class="tools" id="ctools"></div><div class="voice" data-voice hidden></div></div>
+  </div>
   <div id="v-review" hidden></div>
+  <div id="v-report" hidden></div>
 </div></header>
 
 <style>
@@ -103,7 +121,7 @@ main{padding-block:24px 40px}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;white-space:nowrap}
 </style>
 <main class="wrap">
-  <div id="d-lookup"><div class="two" id="detail"></div><section class="sec" id="recent"></section>
+  <div id="d-lookup"><div id="news" hidden></div><div class="two" id="detail"></div><section class="sec" id="recent"></section>
   <section class="sec" id="install" hidden><h2>加到主畫面</h2><p id="how"></p><p style="margin-top:10px"><button class="pri" id="inst" hidden>安裝讀音簿</button></p></section></div>
 
   <style>
@@ -128,9 +146,12 @@ main{padding-block:24px 40px}
     <ul class="bk" id="list"></ul>
     <div class="bar2" id="more"></div>
     <details><summary>一次加入多個字詞</summary><p class="mute">一行一個。問過別人的讀音可以寫在後面，例如「粥 zuk1」。</p><textarea id="bulk" rows="5" aria-label="字詞清單"></textarea><p style="margin-top:8px"><button class="pri" data-act="bulk">加入生詞本</button></p></details>
-    <details><summary>備份和換裝置</summary><p style="margin:8px 0" class="mute">在一部裝置匯出備份，再到另一部匯入。匯入會合併，不會蓋掉現有的字和進度。</p><div class="bar2"><button class="pri" data-act="backup">匯出備份</button><button data-act="pickfile">匯入備份</button><button data-act="csv">匯出 CSV（Excel、Anki）</button></div><input type="file" id="file" accept=".json,application/json" hidden aria-label="備份檔"></details>
+    <details id="vo"><summary>換一個朗讀聲音</summary><p class="mute" style="margin:8px 0">機器音的好壞由裝置決定。在手機或電腦的系統設定裏下載「加強版」或「高品質」的粵語聲音後，瀏覽器看得到的話，會出現在這裏。最自然的還是真人錄音。</p><div class="ed" style="padding:0"><label>粵語<select id="vyue" data-v="vyue"></select></label><label>英文<select id="ven" data-v="ven"></select></label></div></details>
+    <details><summary>備份和換裝置</summary><p style="margin:8px 0" class="mute">在一部裝置匯出備份，再到另一部匯入。備份包括真人錄音和日報記錄。匯入會合併，不會蓋掉現有的字和進度。</p><div class="bar2"><button class="pri" data-act="backup">匯出備份</button><button data-act="pickfile">匯入備份</button><button data-act="csv">匯出 CSV（Excel、Anki）</button></div><input type="file" id="file" accept=".json,application/json" hidden aria-label="備份檔"></details>
   </div>
   <div id="d-review" hidden></div>
+  <div id="d-coach" hidden></div>
+  <div id="d-report" hidden></div>
   <style>
   .q{max-width:640px;margin-inline:auto}.chk{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;list-style:none;justify-content:center}.chk li{background:var(--soft);border-radius:8px;padding:4px 10px;font-size:14px}.chk li.bad{outline:2px solid var(--char)}
   .gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.gr button{line-height:1.3;padding:10px 6px}.gr small{display:block;font-size:13px;opacity:.85}
@@ -141,7 +162,11 @@ main{padding-block:24px 40px}
 <footer><div class="wrap"><p>讀音和釋義來自開源詞庫：<a href="https://github.com/rime/rime-cantonese">rime-cantonese</a>（CC BY 4.0）、<a href="https://github.com/CanCLID/to-jyutping">to-jyutping</a>（BSD-2）、<a href="https://cantonese.org">CC-Canto</a>（CC BY-SA 3.0）、<a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>（CC BY-SA 4.0）、<a href="https://github.com/skywind3000/ECDICT">ECDICT</a>（MIT）、CMU Pronouncing Dictionary。資料經合併和刪節，可能有錯。<a href="NOTICE.txt">授權說明</a></p></div></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="to-jyutping.js" defer></script>
+<script src="voice.js" defer></script>
 <script src="app.js" defer></script>
+<script src="mic.js" defer></script>
+<script src="coach.js" defer></script>
+<script src="report.js" defer></script>
 <script src="install.js" defer></script>
 </body>
 </html>

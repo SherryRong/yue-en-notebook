@@ -20,9 +20,9 @@ const DICT_VER = '2026-12-30b', FIRST = ['s2t.json', 'chars.json', 'words-common
 let C = new Map(), W = new Map(), WR = [], S2T = new Map(), SOUND = new Map(), E = null, ER = [], enWait = null, ready = false, full = false;
 const idb = new Promise(done => {
   setTimeout(() => done(null), 1500);
-  try { const q = indexedDB.open('ybk', 1); q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onsuccess = () => done(q.result); q.onerror = () => done(null) } catch { done(null) }
+  try { const q = indexedDB.open('ybk', 2); q.onupgradeneeded = () => { for (const n of ['files', 'voices']) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n) }; q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); done(q.result) }; q.onerror = () => done(null) } catch { done(null) }
 });
-const store = async (mode, fn) => { const d = await idb; if (!d) return null; return new Promise(ok => { try { const q = fn(d.transaction('files', mode).objectStore('files')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null) } catch { ok(null) } }) };
+const store = async (mode, fn, box = 'files') => { const d = await idb; if (!d) return null; return new Promise(ok => { try { const q = fn(d.transaction(box, mode).objectStore(box)); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null) } catch { ok(null) } }) };
 async function getJson(name, tick) {
   const kept = await store('readonly', s => s.get(name));
   if (kept?.ver === DICT_VER) try { return JSON.parse(kept.text) } catch {}
@@ -139,8 +139,9 @@ function ruby(seg) {
 const synth = self.speechSynthesis; let voices = [], utter = null, accent = local.get('ybk.accent', 'en-GB');
 const getVoices = () => { voices = synth?.getVoices() || [] };
 getVoices(); synth?.addEventListener?.('voiceschanged', getVoices);
-const yueVoice = () => voices.filter(v => /^(yue|zh[-_]hk)/i.test(v.lang) || /cantonese|粵|粤|廣東話/i.test(v.name)).sort((a, b) => /premium|enhanced|natural/i.test(b.name) - /premium|enhanced|natural/i.test(a.name))[0];
-const enVoice = () => voices.find(v => v.lang.replace('_', '-') === accent) || voices.find(v => /^en/i.test(v.lang));
+const picked = k => { const n = local.get(k, ''); return n && voices.find(v => v.voiceURI === n) };
+const yueVoice = () => picked('ybk.vyue') || voices.filter(v => /^(yue|zh[-_]hk)/i.test(v.lang) || /cantonese|粵|粤|廣東話/i.test(v.name)).sort((a, b) => /premium|enhanced|natural|neural|online/i.test(b.name) - /premium|enhanced|natural|neural|online/i.test(a.name))[0];
+const enVoice = () => (picked('ybk.ven')?.lang.replace('_', '-') === accent && picked('ybk.ven')) || voices.find(v => v.lang.replace('_', '-') === accent) || voices.find(v => /^en/i.test(v.lang));
 function say(text, lang, rate = 1) {
   getVoices(); const v = lang === 'en' ? enVoice() : yueVoice();
   if (!synth || (voices.length && !v)) return noVoice(lang);
@@ -155,7 +156,9 @@ function sayJp(jp, c) {
   const pick = c && only(c) ? c : (SOUND.get(jp) || []).find(only) || c || (SOUND.get(jp) || [])[0];
   if (pick) say(pick, 'yue', .85);
 }
-function sayItem(x, rate) {
+/* 有真人錄音就播真人，沒有才用機器音 */
+function sayItem(x, rate, robot) {
+  if (!x) return; if (!robot && self.Human?.play(x.id || idOf(x.lang, x.text), rate)) return;
   if (x.lang === 'en') return say(x.text, 'en', rate);
   if ([...x.text].length === 1) return sayJp((x.jp ?? x.jps?.[0] ?? '').split('|')[0], x.text);
   say(x.text, 'yue', rate);
@@ -248,7 +251,7 @@ function drawPlate() {
   if (r.kind === 'word' && !r.known) h += !full ? '<p class="tag">較少用的詞仍在載入，先按字顯示讀音。</p>' : '<p class="tag">詞庫沒有收錄整個詞，讀音是按字推斷的，可能有變調。</p>';
   if (r.demo) h += '<p class="tag">這是例子，沒有記入生詞本。</p>';
   const snd = !['jp'].includes(r.kind);
-  p.innerHTML = h + (snd ? `<div class="tools"><button class="play" data-act="say" aria-label="播放">${PLAY}</button><button data-act="slow">慢速</button>${trail.length ? `<button class="link" data-act="back">返回「${esc(trail.at(-1))}」</button>` : ''}<p id="log"></p></div><div class="voice" data-voice hidden></div>` : '');
+  p.innerHTML = h + (snd ? `<div class="tools"><button class="play" data-act="say" aria-label="播放">${PLAY}</button><button data-act="slow">慢速</button>${SOLO && ['char', 'word', 'text', 'en'].includes(r.kind) ? '<button data-act="coach">跟讀</button>' : ''}${trail.length ? `<button class="link" data-act="back">返回「${esc(trail.at(-1))}」</button>` : ''}<p id="log"></p></div><div class="voice" data-voice hidden></div>` : '');
   drawLog();
 }
 function drawLog() {
@@ -283,7 +286,8 @@ function drawDetail() {
     const e = book.get(idOf(r.lang, r.text));
     b = `<h2>備註</h2><textarea id="memo" rows="2" aria-label="備註" placeholder="例如：阿May 教的，在茶餐廳聽到">${esc(e?.note)}</textarea><p class="mute">寫了備註會自動記入生詞本。</p>${SOLO && !e?.ex ? '' : '<h2 style="margin-top:22px">例句</h2><div id="ex"></div>'}`;
   }
-  $('detail').innerHTML = `<section>${a}</section><section>${b}</section>`; drawEx(); drawRecent();
+  if (b && self.Human) b = Human.panel() + b;
+  $('detail').innerHTML = `<section>${a}</section><section>${b}</section>`; self.Human?.fill(cur); drawEx(); drawRecent();
 }
 function drawEx() {
   const el = $('ex'); if (!el || !cur) return; const x = book.get(idOf(cur.lang, cur.text))?.ex;
@@ -348,7 +352,7 @@ async function saveFile(name, text, type) {
 const today = () => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` };
 async function backup() {
   if (!book.size) return toast('生詞本還是空的');
-  try { toast(await saveFile(`粵英讀音簿備份-${today()}.json`, JSON.stringify({ app: 'ybk', ver: 1, at: Date.now(), items: [...book.values()] }), 'application/json') ? '備份已匯出' : '這裏不能匯出檔案') } catch (e) { if (e?.code !== 'declined') toast('匯出沒有成功') }
+  try { const extra = await App.pack(); toast(await saveFile(`粵英讀音簿備份-${today()}.json`, JSON.stringify({ app: 'ybk', ver: 1, at: Date.now(), items: [...book.values()], ...extra }), 'application/json') ? '備份已匯出' : '這裏不能匯出檔案') } catch (e) { if (e?.code !== 'declined') toast('匯出沒有成功') }
 }
 /* 匯入會合併：同一個詞保留較新的複習進度，查詢記錄合在一起，不會蓋掉現有的字 */
 async function restore(file) {
@@ -362,7 +366,7 @@ async function restore(file) {
     if (had) { const [a, b] = n.upd > (had.upd || 0) ? [n, had] : [had, n], all = [...new Set([...a.seen, ...b.seen])].sort((p, q) => p - q); n = { ...b, ...a, note: a.note || b.note, ex: a.ex || b.ex, seen: all.slice(-30), n: Math.max(a.n, b.n, all.length), added: Math.min(a.added, b.added) }; if (!n.ex) delete n.ex; mix++ } else add++;
     n.upd ||= now; book.set(id, n); dirty.add(id); gone.delete(id);
   }
-  persist(); flush(); refresh(); toast(`已匯入：新增 ${add} 個，合併 ${mix} 個`);
+  persist(); flush(); const rec = await App.unpack(d); refresh(); toast(`已匯入：新增 ${add} 個，合併 ${mix} 個${rec ? `，錄音 ${rec} 段` : ''}`);
 }
 async function csv() {
   const q = s => `"${String(s ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&")}"`, d = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` };
@@ -403,32 +407,43 @@ function drawReview() {
   let mark = '', best = 2;
   if (shownAns && typed) { const c = (hear && norm(typed) === e.text) || (!yue && typed.toLowerCase() === e.text.toLowerCase()) ? { ok: 1, rows: [{ t: '答對了' }] } : yue && /[a-z]/i.test(typed) ? judge(typed, e) : { rows: [{ bad: 1, t: `你答的是「${typed}」` }] }; best = c.ok ? 2 : 0; mark = `<ul class="chk">${c.rows.map(r => `<li class="${r.bad ? 'bad' : ''}">${esc(r.t)}</li>`).join('')}</ul>` }
   const when = g => { const b = nextBox(e, g); return b ? STEP[b] + ' 日後' : '這輪再來' };
-  v.innerHTML = bar + `<div class="plate q"><p class="tag" style="text-align:right">剩 ${queue.length} 個</p>${f}${mark}${shownAns ? `<div class="gr">${['忘了', '有點模糊', '記得'].map((t, g) => `<button data-act="grade" data-v="${g}" class="${g === best ? 'pri' : ''}">${t}<small>${when(g)}</small></button>`).join('')}</div><div class="tools"><button class="play" data-act="rsay" aria-label="播放">${PLAY}</button><button class="link" data-act="full">看詳細讀音</button></div>` : `<form id="rf" class="bar2" style="margin-top:14px">${ask ? `<input id="ra" aria-label="你的答案" placeholder="${ask}（可以不填）" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">` : '<p class="mute" style="flex:1">先讀出來，再看答案。</p>'}<button class="pri">看答案</button></form>`}<div class="voice" data-voice hidden></div></div>`;
+  v.innerHTML = bar + `<div class="plate q"><p class="tag" style="text-align:right">剩 ${queue.length} 個</p>${f}${mark}${shownAns ? `<div class="gr">${['忘了', '有點模糊', '記得'].map((t, g) => `<button data-act="grade" data-v="${g}" class="${g === best ? 'pri' : ''}">${t}<small>${when(g)}</small></button>`).join('')}</div><div class="tools"><button class="play" data-act="rsay" aria-label="播放">${PLAY}</button><button class="link" data-act="full">看詳細讀音</button>${SOLO ? '<button class="link" data-act="coach">跟讀</button>' : ''}</div>` : `<form id="rf" class="bar2" style="margin-top:14px">${ask ? `<input id="ra" aria-label="你的答案" placeholder="${ask}（可以不填）" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">` : '<p class="mute" style="flex:1">先讀出來，再看答案。</p>'}<button class="pri">看答案</button></form>`}<div class="voice" data-voice hidden></div></div>`;
   $('d-review').innerHTML = '';
   if (shownAns) v.querySelector('.gr .pri').focus({ preventScroll: true }); else if (matchMedia('(pointer:fine)').matches) $('ra')?.focus({ preventScroll: true });
 }
 function grade(g) {
   const e = { ...at }, b = nextBox(e, g), now = Date.now(); queue.shift();
-  e.revs++; if (g === 2) e.oks++; e.box = b; e.due = b ? midnight(now) + STEP[b] * DAY + 4 * 60 * MIN : now + 10 * MIN;
+  e.revs++; if (g === 2) e.oks++; App.log(d => { d.rev = d.rev || [0, 0, 0]; d.rev[g]++; if (g === 0) { d.miss = d.miss || {}; d.miss[e.id] = (d.miss[e.id] || 0) + 1 } }); e.box = b; e.due = b ? midnight(now) + STEP[b] * DAY + 4 * 60 * MIN : now + 10 * MIN;
   if (!g) queue.splice(Math.min(3, queue.length), 0, e.id); else done++;
   save(e); next();
 }
 
 /* ───────── 切換頁面、更新 ───────── */
+/* 每日記錄：複習和跟讀的結果。查過甚麼字由生詞本推算 */
+const days = local.get('ybk.days', {});
+const App = self.App = {
+  $, esc, book, local, store, toast, idOf, record, resolve, readText, sayItem, sayJp, say, staff, toneLine, toneName, LV, norm, isHan, parse, loadEn, saveFile, dueList, refresh, midnight, DAY, MIN, PLAY, SOLO, days, sameSound, go: (...a) => go(...a), peek: id => peek(id),
+  get en() { return E && (w => ER[E.get(w.toLowerCase())]) }, get ready() { return ready }, get cur() { return cur }, get tab() { return tab }, voices: () => { getVoices(); return voices }, redraw: () => { if (tab === 'lookup' && cur) { drawPlate(); drawDetail() } },
+  onroute: [], act: {}, coachWord: '', pack: async () => ({ days }), unpack: async () => 0,
+  dayKey: t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` },
+  log(fn) { const k = App.dayKey(Date.now()), d = days[k] ||= {}; fn(d); const ks = Object.keys(days).sort(); while (ks.length > 400) delete days[ks.shift()]; local.set('ybk.days', days) },
+};
 let undo = null, tt = 0;
-function toast(t, back) { undo = back || null; $('toast').innerHTML = `<span>${esc(t)}</span>${back ? '<button data-act="undo">復原</button>' : ''}`; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, back ? 7000 : 3500) }
+function toast(t, back, word = '復原') { undo = back || null; $('toast').innerHTML = `<span>${esc(t)}</span>${back ? `<button data-act="undo">${word}</button>` : ''}`; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, back ? (word === '復原' ? 7000 : 60000) : 3500) }
 function refresh() {
   const n = dueList().length; $('due').hidden = !n; $('due').textContent = n;
   if (tab === 'lookup' && cur) { drawLog(); drawRecent() } else if (tab === 'words') drawBook(); else if (tab === 'review' && !at) drawReview();
 }
+const TABS = ['lookup', 'coach', 'words', 'review', 'report'];
 function route() {
-  const h = location.hash.slice(1); tab = ['words', 'review'].includes(h) ? h : 'lookup';
-  for (const t of ['lookup', 'words', 'review']) { $('d-' + t).hidden = t !== tab; const v = $('v-' + t); if (v) v.hidden = t !== tab }
+  const h = location.hash.slice(1); tab = TABS.includes(h) && $('d-' + h) ? h : 'lookup';
+  for (const t of TABS) { if (!$('d-' + t)) continue; $('d-' + t).hidden = t !== tab; const v = $('v-' + t); if (v) v.hidden = t !== tab }
   document.querySelectorAll('nav a').forEach(a => a.hash.slice(1) === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (tab === 'review') { at = null; queue = []; done = 0; drawReview() } refresh();
+  if (tab === 'review') { at = null; queue = []; done = 0; drawReview() } refresh(); App.onroute.forEach(f => f(tab));
 }
 function go(text, opt) { $('q').value = text; if (tab !== 'lookup') location.hash = '#lookup'; look(text, opt); scrollTo({ top: 0 }) }
 const act = {
+  coach: () => { const t = tab === 'review' ? at?.text : cur?.text; if (t) { App.coachWord = t; location.hash = '#coach' } },
   say: () => sayItem(cur), slow: () => sayItem(cur, .6), jp: b => sayJp(b.dataset.jp, b.dataset.c || cur?.text),
   back: () => { const t = trail.pop(); $('q').value = t; look(t); clearTimeout(idle) },
   add: () => record(cur), drop: () => { const e = book.get(idOf(cur.lang, cur.text)); clearTimeout(idle); skip.add(cur.text); if (!e) return; remove(e.id); toast(`已移出「${e.text}」`, () => save(e)) },
@@ -450,7 +465,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.go) return go(b.dataset.go, { log: resolveKind(b.dataset.go), from: 1 });
   if (b.dataset.peek) return peek(b.dataset.peek);
-  if (b.dataset.act) return act[b.dataset.act]?.(b, b.closest('[data-id]')?.dataset.id);
+  if (b.dataset.act) return (act[b.dataset.act] || App.act[b.dataset.act])?.(b, b.closest('[data-id]')?.dataset.id);
   if (b.dataset.lang != null) { fl = b.dataset.lang; drawBook() } if (b.dataset.sort) { so = b.dataset.sort; drawBook() }
 });
 const resolveKind = t => /[a-z]/i.test(t) || ['char', 'word'].includes(resolve(t)?.kind);
@@ -479,7 +494,7 @@ setInterval(refresh, MIN);
 
 const boot = s => {
   if (s?.q) $('q').value = s.q; route();
-  loadDict().then(() => { look($('q').value); clearTimeout(idle); refresh(); loadMore() }, () => { $('plate').innerHTML = '<p>詞庫載入失敗。請檢查網絡，然後重新打開這一頁。</p>' });
+  loadDict().then(() => { look($('q').value); clearTimeout(idle); refresh(); loadMore(); App.onroute.forEach(f => f(tab)) }, () => { $('plate').innerHTML = '<p>詞庫載入失敗。請檢查網絡，然後重新打開這一頁。</p>' });
   connect().catch(() => { syncNote = '內容已存在這部裝置'; note() });
   if (SOLO) navigator.storage?.persist?.().catch(() => {});
   self.claude?.use?.('sample').then(x => { sample = x; if (tab === 'lookup') drawEx() }, () => {});
