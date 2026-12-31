@@ -12,6 +12,7 @@
 - `voice.js`：聲音分析（音高、切音節、聲調和重音判斷）
 - `mic.js`、`rec.js`：話筒、按住說話、真人錄音
 - `scenes.js`：對話場景（自己寫的，不是電影原句）　`talk.js`：對戲、自己的對白、語音包
+- `poster.js`：日報海報
 - `sync.js`：用自己的 GitHub 私人倉庫同步（`data.json` 和 `voices/`）
 - `coach.js`：糾音台　`report.js`：學習日報
 - `install.js`、`sw.js`、`manifest.webmanifest`：安裝和離線快取
