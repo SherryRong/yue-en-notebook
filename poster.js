@@ -35,10 +35,10 @@ function facts() {
 
 async function paint(n) {
   const f = facts(), day = new Date(f.t), [cat, kw, sink, hide, words] = order[n % order.length], [sky1, sky2, far, mid, near] = SKIN[(tint + n) % 7], hero = f.hero.length ? f.hero[n % f.hero.length] : null, say = words(f).find(Boolean);
-  const cj = hero?.lang === 'yue' && hanJp(hero), big = !hero && f.nums[0], date = day.toLocaleDateString(LOC, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const cj = hero?.lang === 'yue' && hanJp(hero), big = !hero && f.nums[0], date = day.toLocaleDateString(LOC, { year: 'numeric', month: 'long', day: 'numeric' }), week = day.toLocaleDateString(LOC, { weekday: 'long' });
   const cap = !hero ? '' : cj ? tl(`山形是「${hero.text}」的聲調`, `The hill follows the tones of ${hero.text}`) : tl(`山形是 ${hero.text} 的輕重音`, `The hill follows the stress in ${hero.text}`), stat = f.nums.map(([v, l]) => v + ' ' + l).join(' · '), old = tl('溫故知新', 'Practice makes purrfect');
   // 中文字型分成很多小檔，先載入這張海報用到的字；載不到就用系統字型
-  const every = 'Pawnounce Note…+·0123456789%' + cap + date + say + stat + old + f.words.map(w => w.text + w.jp + (w.def || '')).join('');
+  const every = 'Pawnounce Note…+·0123456789%' + cap + date + week + say + stat + old + f.words.map(w => w.text + w.jp + (w.def || '')).join('');
   await Promise.race([Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px "Chiron GoRound TC"`, every))), new Promise(r => setTimeout(r, 6000))]).catch(() => {});
   const [face, kit] = await Promise.all([pic('cat/face.webp'), pic(`cat/${cat}.webp`)]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -56,7 +56,7 @@ async function paint(n) {
   const g = c.createLinearGradient(0, 0, 0, 1150); g.addColorStop(0, sky1); g.addColorStop(1, sky2); c.fillStyle = g; c.fillRect(0, 0, W, H);
   // 頁頂
   c.save(); c.beginPath(); c.arc(M + 32, 104, 32, 0, 7); c.fillStyle = mid; c.fill(); c.clip(); c.drawImage(face, M, 72, 64, 64); c.restore();
-  text('Pawnounce Note', M + 80, 116, 700, 34, INK); text(date, W - M, 115, 400, 27, INK, 'right');
+  text('Pawnounce Note', M + 80, 116, 700, 34, INK); text(date, W - M, 98, 700, 27, INK, 'right'); text(week, W - M, 132, 400, 25, MUTE, 'right');
 
   // 其他字，先排好每行放哪幾個，再決定主角可以有多大
   const wide = w => { const cs = hanJp(w); if (cs) return cs.length; font(700, 40); return Math.min(COL, Math.ceil((c.measureText(w.text).width + 26) / G)) };
@@ -110,7 +110,7 @@ async function paint(n) {
 
   text(say, M, 1362, 700, fit(say, 700, 46, W - M * 2), PAPER);
   const small = 25; font(400, small); const both = stat && cap && c.measureText(stat + cap).width < W - M * 2 - 50; if (stat) text(stat, M, 1408, 400, small, PAPER, 'left', .86); if (cap && (both || !stat)) text(cap, stat ? W - M : M, 1408, 400, small, PAPER, stat ? 'right' : 'left', .86);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) throw Error('toBlob'); return { blob, t: f.t, alt: [date, hero && `${hero.text} ${hero.jp}`, stat, say].filter(Boolean).join(tl('，', ', ')) };
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) throw Error('toBlob'); return { blob, t: f.t, alt: [date + ' ' + week, hero && `${hero.text} ${hero.jp}`, stat, say].filter(Boolean).join(tl('，', ', ')) };
 }
 
 let n = 0, now = null, url = '', order = [], tint = 0;
