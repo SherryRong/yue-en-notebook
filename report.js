@@ -1,10 +1,10 @@
 {
 /* 學習日報：每天自動整理。查字由生詞本推算，複習和跟讀看每日記錄 */
-const A = self.App, { $, esc, toast, local, book, days, dayKey, midnight, DAY, MIN } = A, TN = { 1: tl('高平', 'high level'), 2: tl('高升', 'high rising'), 3: tl('中平', 'mid level'), 4: tl('低降', 'low falling'), 5: tl('低升', 'low rising'), 6: tl('低平', 'low level') };
+const A = self.App, { $, esc, toast, local, book, dayKey, midnight, DAY, MIN } = A, TN = { 1: tl('高平', 'high level'), 2: tl('高升', 'high rising'), 3: tl('中平', 'mid level'), 4: tl('低降', 'low falling'), 5: tl('低升', 'low rising'), 6: tl('低平', 'low level') };
 let at = 0; // 由今日往前數第幾日
 const dayOf = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return +d };
 function data(t) {
-  const k = dayKey(t), a = midnight(t), z = a + DAY, d = days[k] || {}, look = [...book.values()].map(e => ({ e, n: e.seen.filter(s => s >= a && s < z).length })).filter(x => x.n).sort((x, y) => y.e.seen.at(-1) - x.e.seen.at(-1));
+  const k = dayKey(t), a = midnight(t), z = a + DAY, d = A.dayAll(k), look = [...book.values()].map(e => ({ e, n: e.seen.filter(s => s >= a && s < z).length })).filter(x => x.n).sort((x, y) => y.e.seen.at(-1) - x.e.seen.at(-1));
   const fresh = look.filter(x => x.e.added >= a && x.e.added < z), rev = d.rev || [0, 0, 0], rn = rev[0] + rev[1] + rev[2], say = d.say || [0, 0, 0, 0], st = d.stress || [0, 0];
   const miss = Object.entries(d.miss || {}).map(([id, n]) => ({ e: book.get(id), n })).filter(x => x.e).sort((x, y) => y.n - x.n), again = look.filter(x => x.e.n > 2 || (x.e.n > 1 && x.e.added < a));
   const tone = Object.entries(d.tone || {}).map(([k, [n, b]]) => { const as = Object.entries(d.as || {}).filter(([q]) => q[0] === k).sort((x, y) => y[1] - x[1])[0]; return { t: +k, n, b, as: as && as[1] > b / 2 && +as[0][1] } }).filter(x => x.b >= 2 && x.b / x.n >= .3).sort((x, y) => y.b / y.n - x.b / x.n);
@@ -35,5 +35,5 @@ function news() { const el = $('news'), k = dayKey(Date.now()); if (!el) return;
 const seen = () => { local.set('ybk.news', dayKey(Date.now())); news() };
 Object.assign(A.act, { rday: b => { at = Math.max(0, +b.dataset.n); draw() }, rnews: () => { seen(); at = 1; location.hash = '#report' }, rnews0: seen,
   rshare: async () => { const t = text(); try { if (matchMedia('(pointer:coarse)').matches && navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast(tl('已複製', 'Copied')) } } catch (e) { if (e.name !== 'AbortError') toast(tl('分享沒有成功', 'Sharing did not work')) } } });
-let last = ''; A.onroute.push(t => { if (t === 'report') draw(); else if (last === 'report') at = 0; last = t; news() });
+A.reportDraw = draw; let last = ''; A.onroute.push(t => { if (t === 'report') draw(); else if (last === 'report') at = 0; last = t; news() });
 }

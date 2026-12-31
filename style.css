@@ -113,6 +113,11 @@ main::before{content:"";position:absolute;z-index:-1;inset:14px calc(50% - 50vw)
 .tk small{display:block;font-size:13px;line-height:1.45;color:var(--mute)}.tk .zh{display:block;font-size:18px;line-height:1.45;color:var(--char);font-weight:700}.tk .jpx{color:var(--jp);font-weight:700}.tk .link{padding:0;min-height:0;text-align:left;font-size:13px;line-height:1.45;color:var(--mute)}
 .rows.pks>li{grid-template-columns:minmax(0,1fr) auto}.rows mark{background:var(--lemon);color:inherit;border-radius:4px;padding:0 1px}#pex{margin-top:26px}
 
+/* 同步 */
+.syst{margin-left:10px;padding:2px 10px;border-radius:10px;font-size:13px;font-weight:400;background:var(--soft);color:var(--mute)}.syst.ok{background:var(--mint);color:var(--mintink)}.syst.stop{background:var(--peach);color:var(--peachink)}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:18px}.steps li{counter-increment:s;padding-left:42px;position:relative}.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--plate);font-weight:700;display:grid;place-items:center;font-size:15px}.steps p{margin:4px 0 8px;font-size:15px}.steps label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:10px}.steps label input{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--soft);color:var(--ink);text-decoration:none}#sline{font-size:15px}
+
 /* 生詞本 */
 .bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar2 input{flex:1 1 200px;width:auto}
 .seg{display:inline-flex;background:var(--soft);border-radius:22px;padding:3px}

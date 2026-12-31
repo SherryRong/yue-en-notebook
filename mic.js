@@ -58,12 +58,18 @@ self.Sound = { wav, playBuf, playBlob };
 
 /* ───── 真人示範 ───── 每個詞最多 5 段，存在這部裝置 */
 const mem = new Map(); let cur = null;
+/* 錄音的名稱：錄音時間加上字詞的短碼，在私人倉庫裏就是檔名 */
+const rkey = (id, at) => { let x = 5381; for (const c of id) x = (x * 33 ^ c.charCodeAt(0)) >>> 0; return at + '-' + x.toString(36) }, rtime = x => Math.max(x.at, x.top || 0, x.re || 0);
 const Human = self.Human = {
+  all: () => mem, rkey, rtime,
   async load() { const ks = await store('readonly', s => s.getAllKeys(), 'voices') || []; for (const k of ks) mem.set(k, await store('readonly', s => s.get(k), 'voices')); A.redraw() },
   has: id => !!mem.get(id)?.length, list: id => mem.get(id) || [],
   play(id, rate) { const l = mem.get(id); if (!l?.length) return false; playBuf(l[0].buf, rate && rate < 1 ? .75 : 1); return true },
   hush() { player.pause() },
-  async put(id, l) { if (l.length) mem.set(id, l); else mem.delete(id); const ok = await store('readwrite', s => l.length ? s.put(l, id) : s.delete(id), 'voices'); if (l.length && ok == null) toast(tl('錄音存不下來，可能是空間不足', 'The recording could not be saved. The device may be full')) },
+  async put(id, l, sync) {
+    if (!sync) { const had = new Set(Human.list(id).map(x => x.at)), now = new Set(l.map(x => x.at)); for (const at of had) if (!now.has(at)) A.tomb('r:' + rkey(id, at), true);
+      for (const x of l) if (!had.has(x.at) && A.tomb('r:' + rkey(id, x.at))) { x.re = Date.now(); A.tomb('r:' + rkey(id, x.at), false) } A.touch() }
+    if (l.length) mem.set(id, l); else mem.delete(id); const ok = await store('readwrite', s => l.length ? s.put(l, id) : s.delete(id), 'voices'); if (l.length && ok == null) toast(tl('錄音存不下來，可能是空間不足', 'The recording could not be saved. The device may be full')) },
   panel: () => `<h2>${tl('真人示範', 'A real voice')}</h2><div id="human"></div>`,
   fill(r) { cur = r; const el = $('human'); if (!el || !r) return; const l = Human.list(idOf(r.lang, r.text));
     el.innerHTML = `${l.length ? `<ul class="rows hm">${l.map((x, i) => `<li><button class="play" data-act="hplay" data-i="${i}" aria-label="${tl('播放錄音', 'Play recording')}">${A.PLAY}</button><span>${esc(x.who || tl('沒有寫名字', 'No name'))}<small class="mute"> ${new Date(x.at).toLocaleDateString(LOC)}${i === 0 && l.length > 1 ? tl('，優先播放', ', plays first') : ''}</small></span><span>${i ? `<button class="link" data-act="htop" data-i="${i}">${tl('優先', 'Play first')}</button>` : ''}<button class="link" data-act="hdel" data-i="${i}">${tl('刪除', 'Delete')}</button></span></li>`).join('')}</ul><p class="mute">${tl('點喇叭會先播真人。', 'The speaker button plays this voice first. ')}<button class="link" data-act="robot">${tl('聽機器音', 'Hear the computer voice')}</button></p>` : `<p class="mute">${tl('有人教你這個詞的時候，請對方對着話筒講一次。以後點喇叭就會播真人的聲音。', 'When someone teaches you this word, ask them to say it into the mic. From then on the speaker button plays them, not a computer.')}</p>`}
@@ -74,21 +80,24 @@ Hold.human = { async done(x, sr) { const r = cur; if (!r) return; const w = wav(
 const curId = () => idOf(cur.lang, cur.text);
 Object.assign(A.act, {
   hplay: b => playBuf(Human.list(curId())[b.dataset.i].buf), robot: () => A.sayItem(cur, 1, 1),
-  htop: async b => { const l = [...Human.list(curId())], [x] = l.splice(b.dataset.i, 1); await Human.put(curId(), [x, ...l]); Human.fill(cur) },
+  htop: async b => { const l = [...Human.list(curId())], [x] = l.splice(b.dataset.i, 1); x.top = Date.now(); await Human.put(curId(), [x, ...l]); Human.fill(cur) },
   hdel: async b => { const id = curId(), was = Human.list(id), r = cur; await Human.put(id, was.filter((_, i) => i !== +b.dataset.i)); Human.fill(cur); toast(tl('已刪除錄音', 'Recording deleted'), async () => { await Human.put(id, was); if (A.cur === r) Human.fill(r) }) },
 });
 
 /* 備份一起帶走錄音和每日記錄 */
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s) };
-A.pack = async () => ({ days: A.days, voices: Object.fromEntries([...mem].map(([k, l]) => [k, l.map(x => ({ at: x.at, who: x.who, wav: b64(x.buf) }))])) });
+A.b64 = b64; A.pack = async () => ({ dev: A.dev, others: A.others, days: A.days, voices: Object.fromEntries([...mem].map(([k, l]) => [k, l.map(x => ({ at: x.at, who: x.who, ...(x.top && { top: x.top }), wav: b64(x.buf) }))])) });
+const max = (a, b) => typeof b === 'number' ? Math.max(typeof a === 'number' ? a : 0, b) : Array.isArray(b) ? b.slice(0, 8).map((v, i) => max(a?.[i], v)) : b && typeof b === 'object' ? Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b)])].slice(0, 500).map(k => [k, k in b ? max(a?.[k], b[k]) : a[k]])) : a ?? 0;
+/* 同一部裝置的數字只會增加，取較大的；不同裝置分開存 */
+const mergeDays = A.mergeDays = (who, l) => { if (!/^[a-z0-9]{1,12}$/.test(who) || !l || typeof l !== 'object') return; const to = who === A.dev ? A.days : A.others[who] ||= {}; for (const [k, v] of Object.entries(l)) if (/^\d{4}-\d\d-\d\d$/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) to[k] = max(to[k], v) };
 A.unpack = async d => {
   let n = 0;
   if (d.voices && typeof d.voices === 'object') for (const [id, l] of Object.entries(d.voices)) { if (!book.has(id) || !Array.isArray(l)) continue; const have = [...Human.list(id)];
-    for (const x of l.slice(0, 5)) { if (typeof x?.wav !== 'string' || x.wav.length > 4e6 || !x.wav.startsWith('UklGR') || have.some(y => y.at === x.at)) continue; try { have.push({ at: +x.at || Date.now(), who: String(x.who ?? '').slice(0, 40), buf: Uint8Array.from(atob(x.wav), c => c.charCodeAt(0)).buffer }); n++ } catch {} }
-    if (have.length) await Human.put(id, have.sort((a, b) => b.at - a.at).slice(0, 5)) }
-  const max = (a, b) => typeof b === 'number' ? Math.max(typeof a === 'number' ? a : 0, b) : Array.isArray(b) ? b.slice(0, 8).map((v, i) => max(a?.[i], v)) : b && typeof b === 'object' ? Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b)])].slice(0, 500).map(k => [k, k in b ? max(a?.[k], b[k]) : a[k]])) : a ?? 0;
-  if (d.days && typeof d.days === 'object') { for (const [k, v] of Object.entries(d.days)) if (/^\d{4}-\d\d-\d\d$/.test(k) && v && typeof v === 'object' && !Array.isArray(v)) A.days[k] = max(A.days[k], v); local.set('ybk.days', A.days) }
+    for (const x of l.slice(0, 5)) { if (typeof x?.wav !== 'string' || x.wav.length > 4e6 || !x.wav.startsWith('UklGR') || have.some(y => y.at === x.at)) continue; try { have.push({ at: +x.at || Date.now(), ...(+x.top && { top: +x.top }), who: String(x.who ?? '').slice(0, 40), buf: Uint8Array.from(atob(x.wav), c => c.charCodeAt(0)).buffer }); n++ } catch {} }
+    if (have.length) await Human.put(id, have.sort((a, b) => rtime(b) - rtime(a)).slice(0, 5)) }
+  for (const [who, l] of [[d.dev || A.dev, d.days], ...Object.entries(d.others || {})]) mergeDays(who, l);
+  local.set('ybk.days', A.days); local.set('ybk.others', A.others);
   return n;
 };
-Human.load();
+Human.ready = Human.load();
 }

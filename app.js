@@ -189,8 +189,10 @@ function persist() {
   if (SOLO) { dirty.clear(); gone.clear() }
   if (!local.set('ybk.items', [...book.values()]) && SOLO) toast(tl('這部裝置存不下了，請先到生詞本匯出備份', 'This device is out of space. Export a backup from Words first'));
   local.set('ybk.dirty', [...dirty]); local.set('ybk.gone', [...gone]) }
-function save(e) { e.upd = Date.now(); book.set(e.id, e); dirty.add(e.id); gone.delete(e.id); persist(); flush(); refresh() }
-function remove(id) { book.delete(id); dirty.delete(id); gone.add(id); persist(); flush(); refresh() }
+/* 刪除記號。同步時靠它分辨「這裏刪了」和「另一部裝置還沒有」。鍵：w:字詞、r:錄音、s:自己的對白 */
+function tomb(key, on) { const t = local.get('ybk.tomb', {}); if (on === undefined) return t[key] || 0; if (on) t[key] = Date.now(); else if (t[key]) delete t[key]; else return; local.set('ybk.tomb', t) }
+function save(e) { const old = book.get(e.id); if ((old?.note || '') !== (e.note || '')) e.nt = Date.now(); e.upd = Date.now(); tomb('w:' + e.id, false); App.touch(); book.set(e.id, e); dirty.add(e.id); gone.delete(e.id); persist(); flush(); refresh() }
+function remove(id) { tomb('w:' + id, true); App.touch(); book.delete(id); dirty.delete(id); gone.add(id); persist(); flush(); refresh() }
 async function flush() {
   if (!col || !synced || flushing) return; flushing = true;
   try {
@@ -375,19 +377,34 @@ async function backup() {
   if (!book.size) return toast(tl('生詞本還是空的', 'Your word list is empty'));
   try { const extra = await App.pack(); toast(await saveFile(`${tl('Pawnounce Note 備份', 'Pawnounce Note backup')} ${today()}.json`, JSON.stringify({ app: 'ybk', ver: 1, at: Date.now(), items: [...book.values()], ...extra }), 'application/json') ? tl('備份已匯出', 'Backup exported') : tl('這裏不能匯出檔案', 'Files cannot be exported here')) } catch (e) { if (e?.code !== 'declined') toast(tl('匯出沒有成功', 'The export did not work')) }
 }
+/* 只留認得的欄位，補上缺的 */
+function cleanItem(x) {
+  if (!x || typeof x.text !== 'string' || !x.text || !['yue', 'en'].includes(x.lang)) return null;
+  const str = (v, n) => String(v ?? '').slice(0, n), num = (v, y) => Number.isFinite(v) ? v : y, now = Date.now(), text = str(x.text, 400), seen = (Array.isArray(x.seen) ? x.seen : []).filter(Number.isFinite);
+  const n = { id: idOf(x.lang, text), lang: x.lang, text, jp: str(x.jp, 900), def: str(x.def, 400), note: str(x.note, 1000), n: num(x.n, 1), seen: seen.length ? seen : [now], added: num(x.added, now), box: Math.min(7, Math.max(0, Math.floor(num(x.box, 0)))), due: num(x.due, now), revs: num(x.revs, 0), oks: num(x.oks, 0), upd: num(x.upd, 0) || num(x.added, now) };
+  if (Number.isFinite(x.nt)) n.nt = x.nt;
+  if (Array.isArray(x.ex?.list)) n.ex = { note: str(x.ex.note, 200), list: x.ex.list.slice(0, 3).map(s => ({ yue: str(s?.yue, 120), en: str(s?.en, 240) })) };
+  return n;
+}
+/* 匯入備份和自動同步都用這裏合併。sync 時尊重刪除記號；匯入時，已刪的字會重新加回來 */
+function mergeItems(list, sync) {
+  let add = 0, mix = 0; const now = Date.now(), t = local.get('ybk.tomb', {});
+  for (const x of list) {
+    let n = cleanItem(x); if (!n) continue; const id = n.id, had = book.get(id), dead = t['w:' + id] || 0;
+    if (dead) { if (sync) { if (n.upd <= dead) continue } else n.upd = now; tomb('w:' + id, false) }
+    if (had) {
+      const [a, b] = n.upd > (had.upd || 0) ? [n, had] : [had, n], all = [...new Set([...a.seen, ...b.seen])].sort((p, q) => p - q), [p, q] = (b.nt || 0) > (a.nt || 0) ? [b, a] : [a, b];
+      n = { ...b, ...a, note: p.nt ? p.note : p.note || q.note, ex: a.ex || b.ex, seen: all.slice(-30), n: Math.max(a.n, b.n, all.length), added: Math.min(a.added, b.added) }; if (p.nt) n.nt = p.nt; if (!n.ex) delete n.ex; mix++;
+    } else add++;
+    book.set(id, n); if (!SOLO) dirty.add(id); gone.delete(id);
+  }
+  persist(); flush(); return [add, mix];
+}
 /* 匯入會合併：同一個詞保留較新的複習進度，查詢記錄合在一起，不會蓋掉現有的字 */
 async function restore(file) {
   let d; try { d = JSON.parse(await file.text()) } catch {} if (d?.app !== 'ybk' || !Array.isArray(d.items)) return toast(tl('這不是 Pawnounce Note 的備份檔', 'That is not a Pawnounce Note backup'));
-  const str = (v, n) => String(v ?? '').slice(0, n), num = (v, x) => Number.isFinite(v) ? v : x, now = Date.now(); let add = 0, mix = 0;
-  for (const x of d.items) {
-    if (!x || typeof x.text !== 'string' || !x.text || !['yue', 'en'].includes(x.lang)) continue;
-    const text = str(x.text, 400), id = idOf(x.lang, text), had = book.get(id), seen = (Array.isArray(x.seen) ? x.seen : []).filter(Number.isFinite);
-    let n = { id, lang: x.lang, text, jp: str(x.jp, 900), def: str(x.def, 400), note: str(x.note, 1000), n: num(x.n, 1), seen: seen.length ? seen : [now], added: num(x.added, now), box: Math.min(7, Math.max(0, Math.floor(num(x.box, 0)))), due: num(x.due, now), revs: num(x.revs, 0), oks: num(x.oks, 0), upd: num(x.upd, 0) };
-    if (Array.isArray(x.ex?.list)) n.ex = { note: str(x.ex.note, 200), list: x.ex.list.slice(0, 3).map(s => ({ yue: str(s?.yue, 120), en: str(s?.en, 240) })) };
-    if (had) { const [a, b] = n.upd > (had.upd || 0) ? [n, had] : [had, n], all = [...new Set([...a.seen, ...b.seen])].sort((p, q) => p - q); n = { ...b, ...a, note: a.note || b.note, ex: a.ex || b.ex, seen: all.slice(-30), n: Math.max(a.n, b.n, all.length), added: Math.min(a.added, b.added) }; if (!n.ex) delete n.ex; mix++ } else add++;
-    n.upd ||= now; book.set(id, n); dirty.add(id); gone.delete(id);
-  }
-  persist(); flush(); const rec = await App.unpack(d); refresh(); toast(tl(`已匯入：新增 ${add} 個，合併 ${mix} 個${rec ? `，錄音 ${rec} 段` : ''}`, `Imported: ${add} new, ${mix} merged${rec ? `, ${pl(rec, 'recording')}` : ''}`));
+  const [add, mix] = mergeItems(d.items);
+  const rec = await App.unpack(d); App.touch(); refresh(); toast(tl(`已匯入：新增 ${add} 個，合併 ${mix} 個${rec ? `，錄音 ${rec} 段` : ''}`, `Imported: ${add} new, ${mix} merged${rec ? `, ${pl(rec, 'recording')}` : ''}`));
 }
 async function csv() {
   const q = s => `"${String(s ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&")}"`, d = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` };
@@ -433,7 +450,7 @@ function drawReview() {
   if (shownAns) v.querySelector('.gr .pri').focus({ preventScroll: true }); else if (matchMedia('(pointer:fine)').matches) $('ra')?.focus({ preventScroll: true });
 }
 function grade(g) {
-  const e = { ...at }, b = nextBox(e, g), now = Date.now(); queue.shift();
+  const e = { ...(book.get(at.id) || at) }, b = nextBox(e, g), now = Date.now(); queue.shift();
   e.revs++; if (g === 2) e.oks++; App.log(d => { d.rev = d.rev || [0, 0, 0]; d.rev[g]++; if (g === 0) { d.miss = d.miss || {}; d.miss[e.id] = (d.miss[e.id] || 0) + 1 } }); e.box = b; e.due = b ? midnight(now) + STEP[b] * DAY + 4 * 60 * MIN : now + 10 * MIN;
   if (!g) queue.splice(Math.min(3, queue.length), 0, e.id); else done++;
   save(e); next();
@@ -442,12 +459,15 @@ function grade(g) {
 /* ───────── 切換頁面、更新 ───────── */
 /* 每日記錄：複習和跟讀的結果。查過甚麼字由生詞本推算 */
 const days = local.get('ybk.days', {});
+/* 每部裝置記自己的每日數字，日報把所有裝置加起來 */
+const dev = local.get('ybk.dev', '') || (d => (local.set('ybk.dev', d), d))(Math.random().toString(36).slice(2, 8)), others = local.get('ybk.others', {});
+const sum = (a, b) => b == null ? a : a == null ? b : typeof b === 'number' ? (+a || 0) + b : Array.isArray(b) ? Array.from({ length: Math.max(a.length || 0, b.length) }, (_, i) => sum(a[i], b[i]) ?? 0) : Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, sum(a[k], b[k])]));
 const App = self.App = {
-  $, esc, book, local, store, toast, idOf, record, resolve, readText, sayItem, sayJp, say, staff, tc, toneLine, toneName, LV, norm, isHan, parse, loadEn, saveFile, dueList, refresh, midnight, DAY, MIN, PLAY, SOLO, days, sameSound, go: (...a) => go(...a), peek: id => peek(id),
+  $, esc, book, local, store, toast, idOf, record, resolve, readText, sayItem, sayJp, say, staff, tc, toneLine, toneName, LV, norm, isHan, parse, loadEn, saveFile, dueList, refresh, midnight, DAY, MIN, PLAY, SOLO, days, dev, others, tomb, mergeItems, cleanItem, save, remove, touch: () => {}, dayAll: k => Object.values(others).reduce((a, o) => sum(a, o[k]), days[k]) || {}, sameSound, go: (...a) => go(...a), peek: id => peek(id),
   get en() { return E && (w => ER[E.get(w.toLowerCase())]) }, get ready() { return ready }, get cur() { return cur }, get tab() { return tab }, voices: () => { getVoices(); return voices }, redraw: () => { if (tab === 'lookup' && cur) { drawPlate(); drawDetail() } },
   onroute: [], act: {}, coachWord: '', lines: new Map((self.SCENES || []).flatMap(s => s.l.map(l => [l[1], l[2]]))), sayThen, ended: () => ended(), quiet: () => { onEnd = null; clearTimeout(endT); synth?.cancel(); self.Human?.hush() }, pack: async () => ({ days }), unpack: async () => 0,
   dayKey: t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` },
-  log(fn) { const k = App.dayKey(Date.now()), d = days[k] ||= {}; fn(d); const ks = Object.keys(days).sort(); while (ks.length > 400) delete days[ks.shift()]; local.set('ybk.days', days) },
+  log(fn) { const k = App.dayKey(Date.now()), d = days[k] ||= {}; fn(d); const ks = Object.keys(days).sort(); while (ks.length > 400) delete days[ks.shift()]; local.set('ybk.days', days); App.touch() },
 };
 let undo = null, tt = 0;
 const UNDO = tl('復原', 'Undo');

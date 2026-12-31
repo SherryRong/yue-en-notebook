@@ -17,6 +17,7 @@ if (EN) {
   for (const e of document.querySelectorAll('[data-en-ph]')) e.placeholder = e.dataset.enPh;
   for (const n of document.querySelector('footer p').childNodes) if (n.nodeType === 3) n.data = n.data.replace(/（/g, ' (').replace(/）/g, ')').replace(/、/g, ', ');
 }
+const font = document.getElementById('font'); if (font) { const on = () => { font.media = 'all' }; if (font.sheet) on(); else font.addEventListener('load', on) } // 字型不擋畫面
 const b = document.getElementById('lng');
 if (b) { b.textContent = EN ? '中' : 'EN'; b.lang = EN ? 'zh-Hant' : 'en'; b.setAttribute('aria-label', EN ? '轉成中文介面' : 'Switch to English'); b.addEventListener('click', () => { put(EN ? 'zh' : 'en'); location.reload() }) }
 }

@@ -49,7 +49,7 @@ function drawPacks() {
 let mine = clean(local.get('ybk.mine', [])), open = null, rp = null, adding = false;
 function clean(l) {
   return (Array.isArray(l) ? l : []).filter(s => s && Array.isArray(s.l)).slice(0, 400).map(s => ({
-    id: str(s.id, 40), t: [str(s.t?.[0], 80), str(s.t?.[1] || s.t?.[0], 80)], who: [0, 1].map(k => (Array.isArray(s.who?.[k]) ? s.who[k] : []).slice(0, 6).map(x => str(x, 20))),
+    id: str(s.id, 40), ...(Number.isFinite(s.re) && { re: s.re }), t: [str(s.t?.[0], 80), str(s.t?.[1] || s.t?.[0], 80)], who: [0, 1].map(k => (Array.isArray(s.who?.[k]) ? s.who[k] : []).slice(0, 6).map(x => str(x, 20))),
     l: s.l.filter(x => Array.isArray(x) && x[1]).slice(0, 300).map(x => [Number.isInteger(x[0]) ? x[0] : -1, str(x[1], 120), str(x[2], 300), str(x[3], 300), ...(okRow(x, 4) ? [x[4], x[5]] : [])]) }));
 }
 const packed = () => [...packs.values()].flatMap(p => p.head.scenes.map(s => ({ ...s, id: p.head.id + '/' + s.id, pack: p.head.name })));
@@ -98,14 +98,14 @@ function add() {
   const rows = $('ttext').value.split('\n').map(x => x.trim()).filter(Boolean), who = [], name = $('tname').value.trim() || tl('我的對白', 'My lines');
   const l = rows.map(x => { const [a, en = ''] = x.split(/\s*[|｜]\s*/), m = /^([^：:，。！？,.!?]{1,10})[：:]\s*(.+)$/.exec(a), t = (m ? m[2] : a).trim(); let k = -1; if (m) { k = who.indexOf(m[1]); if (k < 0) k = who.push(m[1]) - 1 } return [k, t, '', en.trim()] }).filter(x => x[1]);
   if (!l.length) return toast(tl('先貼上對白，一行一句', 'Paste some lines first, one per line'));
-  const s = { id: 'my' + Date.now().toString(36), t: [name, name], who: [who, who], l }; mine = clean([...mine, s]); if (!local.set('ybk.mine', mine)) toast(tl('這部裝置存不下了', 'This device is out of space')); adding = false; open = s.id; A.coachDraw(); toast(tl(`已加入 ${l.length} 句`, `Added ${pl(l.length, 'line')}`));
+  const s = { id: 'my' + Date.now().toString(36), t: [name, name], who: [who, who], l }; mine = clean([...mine, s]); A.touch(); if (!local.set('ybk.mine', mine)) toast(tl('這部裝置存不下了', 'This device is out of space')); adding = false; open = s.id; A.coachDraw(); toast(tl(`已加入 ${l.length} 句`, `Added ${pl(l.length, 'line')}`));
 }
 const at = b => find(open).l[b.dataset.i], top = () => scrollTo({ top: 0 }), toCoach = t => { A.coachWord = t; location.hash = '#coach' };
 Object.assign(A.act, {
   topen: b => { open = b.dataset.k; A.coachDraw(); $('talk').scrollIntoView({ block: 'start' }) }, tclose: () => { Talk.stop(1); open = null; A.coachDraw(); $('talk').scrollIntoView({ block: 'start' }) },
   tsay: b => { Talk.stop(1); self.Mic.rest(); A.sayItem(item(at(b))) }, tset: b => { Talk.stop(1); A.coachSet(at(b)[1]); top() }, ten: b => { Talk.stop(1); A.coachSet(at(b)[3]); top() },
   tplayas: b => { A.quiet(); rp = { s: find(open), me: +b.dataset.i, i: 0, n: 0, ok: 0, done: new Map() }; top(); step() }, tnext: () => { A.quiet(); rp.i++; step() }, tstop: () => Talk.stop(), tadd: add,
-  tdel: () => { const was = mine, id = open; mine = mine.filter(m => m.id !== id); local.set('ybk.mine', mine); open = null; A.coachDraw(); toast(tl('已刪除', 'Deleted'), () => { mine = was; local.set('ybk.mine', mine); A.coachDraw() }) },
+  tdel: () => { const was = mine, id = open; mine = mine.filter(m => m.id !== id); local.set('ybk.mine', mine); A.tomb('s:' + id, true); A.touch(); open = null; A.coachDraw(); toast(tl('已刪除', 'Deleted'), () => { const s = was.find(m => m.id === id); s.re = Date.now(); mine = was; local.set('ybk.mine', mine); A.tomb('s:' + id, false); A.touch(); A.coachDraw() }) },
   exsay: b => A.sayItem(item(ex[b.dataset.i])), extry: b => toCoach(ex[b.dataset.i][1]),
   pkfile: () => $('pkin').click(), pkdel: async b => { const k = b.dataset.k, was = packs.get(k); packs.delete(k); index(); drawPacks(); await store('readwrite', s => s.delete('pack:' + k)); toast(tl('已刪除語音包', 'Voice pack deleted'), async () => { packs.set(k, was); index(); drawPacks(); await store('readwrite', s => s.put({ head: was.head, body: was.body }, 'pack:' + k)) }) },
 });
@@ -114,6 +114,7 @@ $('pkin').addEventListener('change', e => { const f = e.target.files[0]; e.targe
 /* 備份帶上自己的對白；語音包檔案較大，不放進備份 */
 const pack0 = A.pack, unpack0 = A.unpack;
 A.pack = async () => ({ ...await pack0(), scenes: mine });
-A.unpack = async d => { const have = new Set(mine.map(m => m.id)); mine = [...mine, ...clean(d.scenes).filter(s => s.id && !have.has(s.id))]; local.set('ybk.mine', mine); return unpack0(d) };
+A.unpack = async d => { const have = new Set(mine.map(m => m.id)); for (const s of clean(d.scenes)) if (s.id && !have.has(s.id)) { if (A.tomb('s:' + s.id)) { s.re = Date.now(); A.tomb('s:' + s.id, false) } mine.push(s) } local.set('ybk.mine', mine); return unpack0(d) };
+A.scenes = { get: () => mine, set(l) { mine = clean(l); local.set('ybk.mine', mine); if (A.tab === 'coach' && !rp && !$('talk')?.contains(document.activeElement)) A.coachDraw?.() } };
 loadPacks();
 }
