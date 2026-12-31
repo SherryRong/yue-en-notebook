@@ -9,6 +9,8 @@ const PAW = new Path2D('M0 2C5.5 2 11 7.5 11 12.5 11 17 6.5 18 0 16.5-6.5 18-11 
 const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src });
 const hanJp = e => { const cs = [...e.text].filter(isHan), js = (e.jp || '').split('|')[0].split(' '); return cs.length && cs.length === js.length && js.every(j => /[1-6]$/.test(j)) ? cs.map((c, i) => [c, js[i]]) : null };
 
+/* 釋義太長就只留第一個意思 */
+const gloss = d => { const l = d.split(/;\s*/).filter((x, i) => !i || !/^\(/.test(x)); return l[1] && (l[0] + l[1]).length < 46 ? l[0] + '; ' + l[1] : l[0] };
 function facts() {
   const r = A.report(), words = r.look.map(x => ({ ...x.e, k: x.n })); for (const id of r.practised) { const e = A.book.get(id); if (e && !words.some(w => w.id === id)) words.push({ ...e, k: 0 }) }
   const size = w => [...w.text].length, hero = words.filter(w => w.lang === 'yue' ? hanJp(w) && size(w) <= 6 : size(w) <= 14).sort((a, b) => (b.lang === 'yue' && size(b) > 1) - (a.lang === 'yue' && size(a) > 1) || b.k - a.k || b.n - a.n);
@@ -25,7 +27,7 @@ async function paint(n) {
   const every = 'Pawnounce Note…0123456789%' + cap + date + week + say + f.words.map(w => w.text + w.jp + (w.def || '')).join('') + f.nums.flat().join('');
   // 中文字型分成很多小檔，先載入這張海報用到的字；載不到就用系統字型
   await Promise.race([Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px "Chiron GoRound TC"`, every))), new Promise(r => setTimeout(r, 6000))]).catch(() => {});
-  const [face, kit] = await Promise.all([pic('cat/face.webp'), pic('cat/sleep.webp')]);
+  const [face, kit] = await Promise.all([pic('cat/face.webp'), pic('cat/nest.webp')]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const font = (w, s) => { c.font = `${w} ${s}px ${FONT}` }, text = (t, x, y, w, s, col, al = 'left') => { font(w, s); c.fillStyle = col; c.textAlign = al; c.fillText(t, x, y) };
   const cut = (t, max) => { if (c.measureText(t).width <= max) return t; let s = [...t]; while (s.length && c.measureText(s.join('') + '…').width > max) s.pop(); return s.join('').trimEnd() + '…' };
@@ -52,7 +54,7 @@ async function paint(n) {
       const base = top + 116 + s * .98;
       cj.forEach(([ch, jp], i) => { const x = M + step * (i + .5), q = A.toneLine(jp), col = TONE[jp.slice(-1)]; c.strokeStyle = col; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - step / 2 + step * q[2] / 100, lv(q[0])); c.lineTo(x - step / 2 + step * q[3] / 100, lv(q[1])); c.stroke();
         text(ch, x, base, 900, s, CHAR, 'center'); font(700, 56); const w = c.measureText(jp).width; text(jp, x, base + 82, 700, Math.min(56, 56 * step * .92 / w), col, 'center') });
-      if (hero.def) { font(400, 31); text(cut(hero.def.split(/;\s*/).slice(0, 2).join('; '), 800), M + (step - s) / 2, base + 142, 400, 31, INK) }
+      if (hero.def) { font(400, 31); text(cut(gloss(hero.def), 800), M + (step - s) / 2, base + 142, 400, 31, INK) }
     } else {
       font(900, 200); const s = Math.min(200, 200 * room / c.measureText(hero.text).width); text(hero.text, M, 470, 900, s, CHAR); text((hero.jp || '').split('|')[0], M + 4, 556, 700, 52, TONE[4]);
       if (hero.def) { font(400, 31); text(cut(hero.def.replace(/\s*\n\s*/g, '; '), 800), M + 4, 622, 400, 31, INK) }
@@ -73,13 +75,13 @@ async function paint(n) {
 
   // 前山：每個字一段聲調
   const syl = []; for (const w of [hero, ...rest]) { const cj = w?.lang === 'yue' && hanJp(w); if (cj && syl.length + cj.length <= 12) syl.push(...cj) }
-  const PX = 676, PY = 1196, ry = v => 1276 - (v - 1) * 30, pts = [], tags = [];
+  const PX = 612, PY = 1196, ry = v => 1276 - (v - 1) * 30, pts = [], tags = [];
   if (syl.length) { const L = 30, w = (PX - L) / syl.length; pts.push([-20, ry(A.toneLine(syl[0][1])[0])]); syl.forEach(([ch, jp], i) => { const q = A.toneLine(jp); pts.push([L + w * (i + .28), ry(q[0])], [L + w * (i + .72), ry(q[1])]); tags.push([ch, L + w * (i + .5), (ry(q[0]) + ry(q[1])) / 2, jp]) }) } else pts.push([-20, 1236], [200, 1200], [420, 1250], [600, 1220]);
-  pts.push([PX + 40, PY], [PX + 190, PY - 4], [PX + 350, PY], [1100, PY + 14]);
+  pts.push([PX + 30, PY - 8], [PX + 110, PY + 2], [PX + 240, PY + 12], [PX + 370, PY + 4], [1100, PY - 14]);
+  // 小貓的窩：先畫窩，前山再蓋住窩底，牠就像睡在山坡的凹位裏
+  const kw = 446, kh = kw * kit.height / kit.width, kx = 852 - kw / 2; c.drawImage(kit, kx, PY + 40 - kh, kw, kh);
   c.fillStyle = near; wave(pts); c.fill();
   if (tags.length) { const s = Math.min(34, PX / tags.length * .62); for (const [ch, tx, ty] of tags) { c.globalAlpha = .92; text(ch, tx, ty + 26 + s, 700, s, '#fffdfb', 'center') } c.globalAlpha = 1 }
-  // 小貓睡在山頂
-  const kw = 352, kh = kw * kit.height / kit.width, kx = 884 - kw / 2; c.globalAlpha = .2; c.fillStyle = '#2b262a'; c.beginPath(); c.ellipse(884, PY + 6, kw * .46, 13, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.drawImage(kit, kx, PY + 14 - kh, kw, kh);
 
   font(700, 42); let s = 42; while (c.measureText(say).width > W - M * 2 && s > 26) font(700, --s); text(say, M, 1376, 700, s, '#fffdfb');
   if (tags.length) { c.globalAlpha = .82; text(cap, M, 1412, 400, 22, '#fffdfb'); c.globalAlpha = 1 }
