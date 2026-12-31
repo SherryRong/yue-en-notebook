@@ -206,7 +206,7 @@ function note() { $('sync').textContent = tl(`共 ${book.size} 個。${syncNote}
 /* 同一部裝置開了兩個分頁時，跟着另一頁更新 */
 if (SOLO) addEventListener('storage', ev => { if (ev.key !== 'ybk.items') return; book.clear(); for (const e of local.get('ybk.items', [])) book.set(e.id, e); refresh() });
 async function connect() {
-  const offline = () => { syncNote = SOLO ? tl('內容存在這部裝置，換裝置請用下面的備份', 'Saved on this device. To move to another one, use the backup below') : '內容只存在這部裝置的瀏覽器'; note() };
+  const offline = () => { syncNote = SOLO ? tl('內容存在這部裝置，想手機和電腦共用，可以開啟下面的同步', 'Saved on this device. To share it between phone and computer, turn on sync below') : '內容只存在這部裝置的瀏覽器'; note() };
   if (!self.claude?.use) return offline();
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); const id = await user?.id?.();
   if (!db || !id) return offline();
@@ -463,7 +463,7 @@ const days = local.get('ybk.days', {});
 const dev = local.get('ybk.dev', '') || (d => (local.set('ybk.dev', d), d))(Math.random().toString(36).slice(2, 8)), others = local.get('ybk.others', {});
 const sum = (a, b) => b == null ? a : a == null ? b : typeof b === 'number' ? (+a || 0) + b : Array.isArray(b) ? Array.from({ length: Math.max(a.length || 0, b.length) }, (_, i) => sum(a[i], b[i]) ?? 0) : Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, sum(a[k], b[k])]));
 const App = self.App = {
-  $, esc, book, local, store, toast, idOf, record, resolve, readText, sayItem, sayJp, say, staff, tc, toneLine, toneName, LV, norm, isHan, parse, loadEn, saveFile, dueList, refresh, midnight, DAY, MIN, PLAY, SOLO, days, dev, others, tomb, mergeItems, cleanItem, save, remove, touch: () => {}, dayAll: k => Object.values(others).reduce((a, o) => sum(a, o[k]), days[k]) || {}, sameSound, go: (...a) => go(...a), peek: id => peek(id),
+  $, esc, book, local, store, toast, idOf, record, resolve, readText, sayItem, sayJp, say, staff, tc, toneLine, toneName, LV, norm, isHan, parse, loadEn, saveFile, dueList, refresh, midnight, DAY, MIN, PLAY, SOLO, days, dev, others, tomb, mergeItems, cleanItem, save, remove, touch: () => {}, setNote: t => { syncNote = t; note() }, dayAll: k => Object.values(others).reduce((a, o) => sum(a, o[k]), days[k]) || {}, sameSound, go: (...a) => go(...a), peek: id => peek(id),
   get en() { return E && (w => ER[E.get(w.toLowerCase())]) }, get ready() { return ready }, get cur() { return cur }, get tab() { return tab }, voices: () => { getVoices(); return voices }, redraw: () => { if (tab === 'lookup' && cur) { drawPlate(); drawDetail() } },
   onroute: [], act: {}, coachWord: '', lines: new Map((self.SCENES || []).flatMap(s => s.l.map(l => [l[1], l[2]]))), sayThen, ended: () => ended(), quiet: () => { onEnd = null; clearTimeout(endT); synth?.cancel(); self.Human?.hush() }, pack: async () => ({ days }), unpack: async () => 0,
   dayKey: t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, 0)}-${String(x.getDate()).padStart(2, 0)}` },

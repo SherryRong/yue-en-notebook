@@ -118,7 +118,9 @@ function say(s, t = '') {
 }
 const line = () => why || (last.at ? tl(`${clock(last.at)} 已同步。共 ${book.size} 個字詞，${count()} 段錄音。`, `Synced ${clock(last.at)}. ${pl(book.size, 'word')}, ${pl(count(), 'recording')}.`) : '');
 const count = () => [...Human.all().values()].reduce((n, l) => n + l.length, 0);
+const NOTE = [tl('內容存在這部裝置，想手機和電腦共用，可以開啟下面的同步', 'Saved on this device. To share it between phone and computer, turn on sync below'), tl('手機和電腦自動同步', 'Synced across your devices')];
 function draw() {
+  A.setNote(NOTE[cfg ? 1 : 0]);
   const q = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   $('sybody').innerHTML = cfg ? `<p id="sline" role="status">${esc(line())}</p><p class="mute" style="margin:8px 0">${tl(`存在私人倉庫 <a href="https://github.com/${esc(cfg.repo)}" target="_blank" rel="noopener">${esc(cfg.repo)}</a>。改動後約 10 秒自動上傳，打開 app 時自動下載。語音包檔案較大，不會同步，每部裝置各匯入一次。`, `Kept in the private repository <a href="https://github.com/${esc(cfg.repo)}" target="_blank" rel="noopener">${esc(cfg.repo)}</a>. Changes go up after about 10 seconds, and come down when you open the app. Voice packs are large and are not synced, so import them on each device.`)}</p><div class="bar2"><button class="pri" data-act="synow">${tl('立即同步', 'Sync now')}</button><button data-act="syoff">${tl('在這部裝置停用', 'Turn off on this device')}</button></div>`
     : `<p class="mute" style="margin:8px 0">${tl('字詞、進度、日報、自己的對白和真人錄音，會自動存到你自己的 GitHub 私人倉庫，手機和電腦看到同一份。每部裝置設定一次。', 'Your words, progress, daily reports, own lines and recordings are kept in your own private GitHub repository, so phone and computer share one copy. Set it up once per device.')}</p><ol class="steps">
